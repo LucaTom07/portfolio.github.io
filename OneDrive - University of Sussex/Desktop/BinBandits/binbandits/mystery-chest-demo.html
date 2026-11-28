@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mystery Chest Demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#1a1233;font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px}
+.chest{position:fixed;pointer-events:none;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.8);animation:chestIn 0.4s cubic-bezier(.2,1.6,.4,1) forwards}
+.chest .lid{display:block;font-size:6rem;animation:lidOpen 0.6s 0.3s cubic-bezier(.2,1.6,.4,1) forwards;transform-origin:bottom center}
+.chest .base{display:block;font-size:6rem}
+.chest .reward{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);font-size:2.5rem;font-weight:700;color:#ffd23f;text-shadow:0 2px 8px #000;animation:rewardPop 0.5s 0.7s cubic-bezier(.2,1.6,.4,1) forwards;white-space:nowrap}
+@keyframes chestIn{to{transform:translate(-50%,-50%) scale(1)}}
+@keyframes lidOpen{to{transform:rotateX(-120deg) translateY(-20px);opacity:0}}
+@keyframes rewardPop{to{transform:translate(-50%,-50%) scale(1)}}
+.chest-particle{position:fixed;pointer-events:none;font-size:1.8rem;z-index:24;animation:chestBurst 1s ease-out forwards}
+@keyframes chestBurst{to{transform:translate(var(--x),var(--y)) rotate(720deg) scale(0);opacity:0}}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:16px;color:#10231a;background:#2fe39a;padding:16px 28px;font-size:1.3rem;box-shadow:0 6px 0 #1f8a56;transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 #1f8a56}
+input{font:inherit;font-size:1.2rem;padding:12px 16px;border-radius:14px;border:3px solid #4b3a85;background:#1f1640;color:#f6f3ff;width:120px;text-align:center}
+label{color:#a79fcf;font-size:1.1rem}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<h1 style="color:#f6f3ff;background:linear-gradient(90deg,#ff9d2e,#ff4fa3);-webkit-background-clip:text;background-clip:text;color:transparent">Mystery Chest Demo</h1>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center">
+  <label>Points:</label>
+  <input type="number" id="pts" value="150" min="50" max="300" step="25">
+  <button onclick="trigger()">Open Chest</button>
+</div>
+<p style="color:#a79fcf;max-width:500px;text-align:center">Click "Open Chest" to see the animation. The chest appears, lid opens, reward pops up, particles burst.</p>
+<script>
+function showMysteryChest(pts) {
+  const chest = document.createElement("div"); chest.className = "chest";
+  chest.innerHTML = '<span class="lid">🧰</span><span class="base">📦</span><span class="reward">+' + pts + ' pts!</span>';
+  document.body.appendChild(chest);
+  const particles = ["✨","💰","⭐","💎","🪙","🌟"];
+  for (let i = 0; i < 18; i++) {
+    setTimeout(() => {
+      const p = document.createElement("span"); p.className = "chest-particle"; p.textContent = particles[i % particles.length];
+      p.style.left = "50%"; p.style.top = "50%";
+      p.style.setProperty("--x", (Math.random() * 400 - 200) + "px");
+      p.style.setProperty("--y", (Math.random() * 400 - 200) + "px");
+      document.body.appendChild(p); setTimeout(() => p.remove(), 1100);
+    }, i * 30);
+  }
+  setTimeout(() => chest.remove(), 2000);
+}
+function trigger() { showMysteryChest(+document.getElementById("pts").value); }
+</script>
+</body>
+</html>

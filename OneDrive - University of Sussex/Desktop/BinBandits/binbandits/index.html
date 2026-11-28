@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("bins_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1a1233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bin Bandits">
+<title>Bin Bandits</title>
+<meta name="description" content="Take out the bins. Earn 100 points. Beat your housemates.">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1a1233;--panel:#2a1f4d;--ink:#f6f3ff;--mute:#a79fcf;--green:#2fe39a;--blue:#4da3ff;--gold:#ffd23f;--red:#ff5d7a;--pink:#ff4fa3;--orange:#ff9d2e;--in:#1f1640;--pn2:#3a2c68;--bd:#4b3a85;--nav:#140d2b;--tg:#14493a;--tw:#4a3a14;--tr:#4d1f3d;--tp:rgba(255,79,163,.2);--gt:#7ef0b0;--rt:#ffa0b4;--g1:rgba(255,79,163,.28);--g2:rgba(77,163,255,.24);color-scheme:dark}
+:root[data-theme=light]{--bg:#fff3de;--panel:#ffffff;--ink:#2a1f4d;--mute:#6f6592;--gold:#e08a00;--in:#f5eeff;--pn2:#e9defc;--bd:#d8c8f5;--nav:#ffffff;--tg:#d6f8e8;--tw:#fff0bf;--tr:#ffdfe8;--tp:rgba(255,79,163,.14);--gt:#12774a;--rt:#b3203f;--g1:rgba(255,79,163,.22);--g2:rgba(77,163,255,.2);color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;min-height:100vh;
+ background:radial-gradient(circle at 12% -5%,var(--g1),transparent 42%),radial-gradient(circle at 95% 8%,var(--g2),transparent 38%),var(--bg);background-attachment:fixed}
+.wrap{position:relative;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 14px 120px}
+h1{font-size:clamp(2rem,8vw,3rem);line-height:1;margin:8px 0 6px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 22px;font-size:1.05rem}
+.card{background:var(--panel);border-radius:22px;padding:20px;margin-bottom:20px}
+input{width:100%;font:inherit;font-size:1.2rem;padding:14px 16px;border-radius:14px;border:3px solid var(--bd);background:var(--in);color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:16px;color:#10231a;background:var(--green);padding:14px 20px;font-size:1.15rem;box-shadow:0 6px 0 #1f8a56;transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 #1f8a56}
+.join{display:flex;gap:10px;margin-top:12px}.join input{flex:1;width:auto}
+.me{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.me b{font-size:1.3rem}.me small{color:var(--mute);display:block}
+.link{background:none;box-shadow:none;color:var(--mute);padding:4px 8px;font-size:.95rem;text-decoration:underline;font-weight:400}
+.link:active{transform:none;box-shadow:none}
+#bin{width:100%;font-size:1.6rem;padding:22px 16px;position:relative;overflow:visible}
+#bin .ic{display:inline-block;font-size:2rem;vertical-align:middle;margin-right:8px}
+#bin.pop .ic{animation:shake .5s}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-25deg) scale(1.3)}40%{transform:rotate(20deg) scale(1.3)}60%{transform:rotate(-12deg)}80%{transform:rotate(8deg)}}
+.stats{display:flex;gap:10px;margin-top:14px}
+.stat{flex:1;background:var(--in);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.6rem;color:var(--gold)}.stat span{color:var(--mute);font-size:.9rem}
+h2{margin:0 0 14px;font-size:1.5rem}
+.row{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;margin-bottom:12px}
+.rank{font-size:1.5rem;text-align:center;color:var(--mute);font-weight:700}
+.track{background:var(--in);border-radius:14px;height:50px;position:relative;overflow:hidden}
+.fill{height:100%;border-radius:14px;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;min-width:46px;transition:width .9s cubic-bezier(.3,1.4,.5,1);position:relative}
+.fill .emoji{font-size:1.5rem}
+.label{position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;gap:8px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;max-width:calc(100% - 90px)}
+.label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.label em{font-style:normal;font-weight:400;font-size:.85rem;color:#e2e8f5;opacity:.9;white-space:nowrap}
+.pts{position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;font-weight:700;color:var(--gold);text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.empty{color:var(--mute);text-align:center;padding:14px 0}
+.banner{background:var(--tw);color:var(--ink);border-radius:14px;padding:12px 14px;margin-bottom:18px;font-size:.95rem;line-height:1.4}
+.err{color:var(--red);min-height:1.2em;margin:8px 0 0;font-size:.95rem}
+.float{position:fixed;pointer-events:none;font-weight:700;font-size:2rem;color:var(--gold);animation:up 1.1s ease-out forwards;z-index:9;text-shadow:0 2px 6px #000}
+@keyframes up{to{transform:translateY(-120px);opacity:0}}
+.bit{position:fixed;pointer-events:none;font-size:1.6rem;z-index:9;animation:burst 1.1s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(360deg);opacity:0}}
+.chest{position:fixed;pointer-events:none;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.8);animation:chestIn 0.4s cubic-bezier(.2,1.6,.4,1) forwards}
+.chest .lid{display:block;font-size:6rem;animation:lidOpen 0.6s 0.3s cubic-bezier(.2,1.6,.4,1) forwards;transform-origin:bottom center}
+.chest .base{display:block;font-size:6rem}
+.chest .reward{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);font-size:2.5rem;font-weight:700;color:var(--gold);text-shadow:0 2px 8px #000;animation:rewardPop 0.5s 0.7s cubic-bezier(.2,1.6,.4,1) forwards;white-space:nowrap}
+@keyframes chestIn{to{transform:translate(-50%,-50%) scale(1)}}
+@keyframes lidOpen{to{transform:rotateX(-120deg) translateY(-20px);opacity:0}}
+@keyframes rewardPop{to{transform:translate(-50%,-50%) scale(1)}}
+.chest-particle{position:fixed;pointer-events:none;font-size:1.8rem;z-index:24;animation:chestBurst 1s ease-out forwards}
+@keyframes chestBurst{to{transform:translate(var(--x),var(--y)) rotate(720deg) scale(0);opacity:0}}
+.hint{color:var(--mute);font-size:.9rem;margin:10px 0 0;text-align:center}
+#bin:disabled{opacity:.7;cursor:wait}
+.feed{display:flex;gap:12px;align-items:center;margin-bottom:12px;background:var(--in);border-radius:14px;padding:8px}
+.feed img{width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:zoom-in;flex:none}
+.feed .ph{width:64px;height:64px;border-radius:10px;background:var(--tr);display:grid;place-items:center;font-size:1.6rem;flex:none}
+.who{flex:1;min-width:0}.who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who small{color:var(--mute);display:block}
+.pen,.rm{background:var(--red);color:#2b0a0a;box-shadow:0 4px 0 #a33;font-size:.9rem;padding:8px 10px;border-radius:12px}
+.row.adm{grid-template-columns:34px 1fr auto}
+.admin{text-align:center;margin:0}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:grid;place-items:center;z-index:20;cursor:zoom-out}
+#zoom img{max-width:92vw;max-height:88vh;border-radius:14px}
+.tasks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.task{background:var(--in);color:var(--ink);box-shadow:none;border:3px solid var(--bd);padding:10px 4px;font-size:.95rem;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15}
+.task:active,.chip:active{transform:none;box-shadow:none}
+.task i{font-style:normal;font-size:1.6rem}.task span{color:var(--gold)}
+.task.on{border-color:var(--green);background:var(--tg)}
+.chip{background:var(--in);color:var(--ink);box-shadow:none;border:2px solid var(--bd);padding:6px 14px;font-size:1rem;border-radius:999px;margin:0 6px 6px 0}
+.chip.on{background:var(--blue);border-color:var(--blue)}
+#preview{color:var(--gold);font-weight:600;margin:4px 0 14px}
+.term{color:var(--gold);font-weight:600;margin:-12px 0 20px}
+.hall div{display:flex;justify-content:space-between;gap:10px;background:var(--in);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.hall small{color:var(--mute);display:block}.hall b:last-child{color:var(--gold);white-space:nowrap}
+.sec{background:var(--in);color:var(--ink);box-shadow:none;border:2px solid var(--bd);width:100%;margin-top:14px;font-size:1rem;padding:10px}
+.sec:active{transform:none;box-shadow:none}
+.ev{color:var(--gold);font-weight:600}#week p{margin:0 0 10px}
+.rx{display:flex;gap:6px;margin-top:6px}
+.re{background:var(--in);color:var(--ink);box-shadow:none;border:2px solid var(--bd);font-size:.85rem;padding:3px 10px;border-radius:999px}
+.re.on{border-color:var(--gold)}.re:active,.mini:active{transform:none;box-shadow:none}
+.mini{font-size:.9rem;padding:8px 12px;box-shadow:0 4px 0 #1f8a56}
+.bform{display:flex;gap:8px;margin-bottom:12px}.bform input{flex:1;width:auto;min-width:0;font-size:1rem;padding:10px}
+.bform select{font:inherit;background:var(--in);color:var(--ink);border:3px solid var(--bd);border-radius:14px;padding:0 6px}
+*{-webkit-tap-highlight-color:transparent}button{touch-action:manipulation}
+.sub{margin-bottom:10px}.link{padding:12px 10px}
+.task{padding:14px 4px;min-height:96px;justify-content:center}
+.re{min-height:36px;padding:4px 14px}.how{color:var(--mute);margin:0 0 14px;line-height:1.45}
+.card[data-tab]{display:none}
+body[data-tab=play] .card[data-tab~=play],body[data-tab=board] .card[data-tab~=board],body[data-tab=bounty] .card[data-tab~=bounty],body[data-tab=wall] .card[data-tab~=wall],body[data-tab=badge] .card[data-tab~=badge]{display:block}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;gap:4px;background:var(--nav);border-top:1px solid var(--bd);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.nav button{flex:1;background:none;box-shadow:none;color:var(--mute);border-radius:14px;padding:6px 2px;font-size:.72rem;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;min-height:56px}
+.nav button i{font-style:normal;font-size:1.4rem}.nav button.on{color:var(--ink);background:var(--pn2)}.nav button:active{transform:none;box-shadow:none}
+.nav button[data-n]::after{content:attr(data-n);position:absolute;top:2px;left:calc(50% + 8px);background:var(--red);color:#fff;border-radius:999px;font-size:.7rem;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
+.duty{display:flex;align-items:center;gap:14px;background:var(--in);border-radius:18px;padding:14px;margin-bottom:12px;border:3px solid transparent}
+.duty.me{background:var(--tw);border-color:var(--gold)}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;font-weight:700;color:#10231a;flex:none}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-size:.85rem;font-weight:700}
+.pill.todo{background:var(--gold);color:#3a2d00}.pill.done{background:var(--green);color:#10231a}
+.rules{display:flex;gap:8px;margin-bottom:12px}.rules div{flex:1;border-radius:14px;padding:10px;text-align:center;font-weight:700;font-size:1.2rem}
+.rules small{display:block;font-weight:400;font-size:.8rem;color:var(--mute)}.rules .g{background:var(--tg);color:var(--gt)}.rules .r{background:var(--tr);color:var(--rt)}
+.next{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--mute);font-size:.9rem}.next span{background:var(--in);border-radius:999px;padding:4px 12px;color:var(--ink)}
+.bounty{display:flex;align-items:center;gap:12px;background:var(--in);border-radius:16px;padding:12px;margin-bottom:10px}
+.bounty.done{opacity:.55;font-size:.9rem}.bounty .who b{white-space:normal}
+.rw{background:var(--gold);color:#3a2d00;font-weight:700;border-radius:12px;padding:8px 10px;font-size:1.1rem;flex:none}
+.rewards{display:flex;gap:8px;margin:10px 0 12px}.rewards .chip{margin:0;flex:1;padding:10px 4px}
+.bd{display:flex;align-items:center;gap:12px;background:var(--in);border-radius:16px;padding:12px;margin-bottom:10px;border:2px solid transparent}
+.bd i{font-style:normal;font-size:2rem;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--pn2);flex:none}
+.bd.on{border-color:var(--gold)}.bd.off{opacity:.45}.bd.off i{filter:grayscale(1)}
+.bd .who b{white-space:normal}.bd .pr{color:var(--gold);font-weight:700;flex:none;font-size:1.1rem}
+@keyframes inL{from{transform:translateX(36px);opacity:0}}@keyframes inR{from{transform:translateX(-36px);opacity:0}}
+.wrap.sl{animation:inL .25s ease-out}.wrap.sr{animation:inR .25s ease-out}
+.row{row-gap:4px}.prog{grid-column:2;margin-bottom:6px}
+.pbar{height:8px;background:var(--in);border-radius:99px;overflow:hidden}
+.pfill{height:100%;border-radius:99px;background:var(--gold);transition:width .9s cubic-bezier(.3,1.2,.5,1)}
+.prog small{display:block;color:var(--mute);font-size:.8rem;margin-top:3px}
+h1{display:flex;align-items:center;gap:12px;padding-right:56px}
+.logo{width:50px;height:50px;border-radius:14px;flex:none;box-shadow:0 4px 14px rgba(255,79,163,.45)}
+h1 span{background:linear-gradient(90deg,var(--orange),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.theme{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));background:var(--panel);color:var(--ink);box-shadow:none;min-height:0;padding:8px 12px;font-size:1.2rem;border-radius:14px;border:2px solid var(--bd)}
+.theme:active{transform:none}
+.card{box-shadow:0 8px 24px rgba(40,20,90,.18)}
+#bin{background:linear-gradient(135deg,var(--orange),var(--pink));color:#fff;box-shadow:0 6px 0 #b02a6b,0 10px 26px rgba(255,79,163,.4)}
+#bin:active{box-shadow:0 1px 0 #b02a6b}
+.task.on{border-color:var(--pink);background:var(--tp)}
+.label,.pts{color:#fff}
+.pic,.pa,.av{background-size:cover;background-position:center}
+.pic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;font-weight:700;color:#10231a;flex:none;cursor:pointer;position:relative;border:3px solid var(--gold)}
+.pic::after{content:"✎";position:absolute;right:-4px;bottom:-4px;background:var(--pink);color:#fff;border-radius:50%;width:20px;height:20px;font-size:.7rem;display:grid;place-items:center}
+.pa{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:1rem;flex:none;text-decoration:none;color:#10231a;font-weight:700;border:2px solid rgba(255,255,255,.7)}
+#picker,#prof{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:30;display:grid;place-items:center;padding:16px}
+.pk{background:var(--panel);border-radius:22px;padding:20px;max-width:380px;width:100%}.pk h2{margin:0}
+.egrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
+.egrid button{background:var(--in);box-shadow:none;font-size:1.6rem;padding:8px 0;border-radius:14px;min-height:0}.egrid button:active{transform:none}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.cd{background:linear-gradient(135deg,var(--pn2),var(--panel));border:2px solid var(--bd);border-radius:20px;padding:12px;margin:0 0 18px;text-align:center}
+.cdt{font-weight:600;color:var(--mute);margin-bottom:8px}.cdb{display:flex;gap:8px;justify-content:center}
+.cdb div{flex:1;max-width:84px;background:var(--in);border-radius:14px;padding:8px 0}
+.cdb b{display:block;font-size:1.7rem;font-variant-numeric:tabular-nums}.cdb small{color:var(--mute);font-size:.7rem;text-transform:uppercase}
+.cd.hot{border-color:var(--red);background:linear-gradient(135deg,var(--tr),var(--panel));animation:hot 1.6s infinite}
+.cd.hot .cdb b,.cd.hot .cdt{color:var(--red)}
+@keyframes hot{50%{box-shadow:0 0 22px rgba(255,93,122,.55)}}
+#win{position:fixed;inset:0;z-index:40;background:radial-gradient(circle,var(--pink),#2a1f4d 75%);display:grid;place-items:center;padding:20px;text-align:center;overflow:hidden}
+.wb{position:relative;z-index:1;color:#fff}.wb h2{font-size:2rem;margin:6px 0}
+.wtro{font-size:5rem;animation:pop 1s cubic-bezier(.2,1.6,.4,1) both}
+.wname{font-size:2.2rem;font-weight:700;color:var(--gold)}.pa.big{width:96px;height:96px;font-size:3rem;margin:10px auto;display:grid}
+#wconf i{position:absolute;top:-40px;font-style:normal;font-size:1.8rem;animation:fall 3.5s linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+.sws{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.sw{width:34px;height:34px;min-height:0;border-radius:50%;padding:0;box-shadow:none;border:3px solid var(--bd)}.sw:active{transform:none}
+.cm{margin-top:8px;font-size:.9rem}.cm div{margin-bottom:4px}.cm input{font-size:1rem;padding:8px;margin-top:4px}.cm .mini{margin-top:6px}
+.rx{flex-wrap:wrap}
+body[data-tab=shame] .card[data-tab~=shame],body[data-tab=power] .card[data-tab~=power]{display:block}
+.nav{overflow-x:auto;scrollbar-width:none}.nav button{flex:1 0 62px}
+.potn{font-size:2.6rem;font-weight:700;color:var(--gold);text-align:center}
+.row.meRow .track{outline:3px solid var(--gold)}
+.bd .mini{flex:none}
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:20px;display:grid;place-items:center}
+#gate .gb{max-width:420px;width:100%;background:var(--panel);border-radius:22px;padding:20px}#gate .sec{margin:0 0 8px}
+.roomline{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin:-4px 0 12px;color:var(--mute);font-weight:600}
+.roomline .link{padding:6px 8px;color:var(--pink)}
+.pens{display:flex;flex-direction:column;gap:4px}
+.ff{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.ff .chip{margin:0;flex:none}
+.post{background:var(--in);border-radius:18px;margin-bottom:16px;overflow:hidden}
+.ph2{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.tag{background:var(--gold);color:#3a2d00;font-weight:700;border-radius:999px;padding:3px 10px;font-size:.9rem;flex:none}
+.pimg{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;cursor:zoom-in;background:var(--pn2)}
+.pimg.gone{display:grid;place-items:center;cursor:default;color:var(--mute);text-align:center;padding:12px}
+.cap{margin:10px 12px 0;font-weight:600}
+.rx2{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0}
+.rpick{display:flex;gap:6px;padding:8px 12px 0}.rpick button{background:var(--panel);box-shadow:none;font-size:1.5rem;padding:6px 8px;min-height:0;border-radius:14px}.rpick button:active{transform:none}
+.post .cm{padding:8px 12px 12px;margin:0}.post .cm .link{padding:4px 0;text-align:left}
+.crow{display:flex;gap:8px;margin-top:6px}.crow input{flex:1;min-width:0;font-size:1rem;padding:10px;margin:0}
+.post .rm{margin:0 12px 12px}
+[data-who]{cursor:pointer}.label .pa{pointer-events:auto}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.pill.sm{background:var(--in);color:var(--ink);font-weight:600;font-size:.85rem;padding:4px 10px}.pill.hot{background:var(--tr)}
+.earn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 14px}.earn .big{font-size:2rem;font-weight:700;color:var(--gold)}
+.tile{display:flex;align-items:center;gap:12px;background:var(--in);border-radius:14px;padding:12px;margin-bottom:8px}.tile i{font-style:normal;font-size:1.6rem}.tile.ev{border:2px solid var(--gold)}
+.podium{display:flex;align-items:flex-end;gap:8px;margin-bottom:14px}.pod{flex:1;min-width:0;text-align:center;background:var(--in);border-radius:16px;padding:10px 4px}
+.pod.p1{padding-top:20px;border:2px solid var(--gold)}.pod .pa{width:48px;height:48px;font-size:1.5rem;margin:4px auto;display:grid}
+.pod b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pod small{color:var(--mute)}
+#bForm.fold #bBody{display:none}.rules div{font-size:1.5rem}.next .pa{width:34px;height:34px}.next .nl{background:none;color:var(--mute)}
+.active{background:linear-gradient(135deg,var(--orange),var(--pink));color:#fff;border-radius:18px;padding:16px;text-align:center}
+.active i{display:block;font-style:normal;font-size:3rem}.active span{display:block;margin:4px 0}.active small{opacity:.85}
+.dodge{text-align:center;background:var(--tr);border-radius:18px;padding:16px;margin-bottom:12px}.dodge i{font-style:normal;font-size:3rem;display:block}
+.dodge .pa{width:64px;height:64px;font-size:2rem;margin:6px auto;display:grid}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.pt{background:var(--in);border-radius:14px;padding:10px 4px;text-align:center}
+.pt i{font-style:normal;display:block;font-size:1.3rem}.pt b{display:block;font-size:1.2rem}.pt small{color:var(--mute);font-size:.7rem}
+.pbd{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.pbd span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.4rem;background:var(--in)}.pbd .off{opacity:.3;filter:grayscale(1)}
+.top{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
+.top h1{font-size:1.35rem;margin:0;padding:0;flex:1;min-width:0}.top .logo{width:36px;height:36px;border-radius:10px}
+.ib{background:var(--panel);color:var(--ink);box-shadow:none;border:2px solid var(--bd);min-height:0;padding:8px 10px;border-radius:14px;font-size:1rem;white-space:nowrap}.ib:active{transform:none}
+#roomName{display:inline-block;max-width:84px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.rmenu{background:var(--panel);border:2px solid var(--bd);border-radius:16px;padding:10px;margin:-4px 0 12px;display:flex;flex-wrap:wrap;gap:6px}
+.rcode{flex:1 0 100%;color:var(--mute);margin-bottom:2px}.rcode b{color:var(--gold);font-size:1.2rem;letter-spacing:.1em}
+.rmenu button{background:var(--in);color:var(--ink);box-shadow:none;min-height:0;padding:8px 12px;border-radius:12px;font-size:.95rem}.rmenu button:active{transform:none}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--pink);color:#fff;padding:12px 18px;border-radius:16px;font-weight:700;z-index:60;text-align:center;animation:pop .4s both;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.lb{background:var(--in);border-radius:18px;padding:12px;margin-bottom:10px;border:2px solid transparent}
+.lb.first{background:var(--tp)}.lb.meRow{border-color:var(--gold)}
+.lb1{display:flex;align-items:center;gap:10px}.lrank{width:30px;text-align:center;font-size:1.4rem;font-weight:700;color:var(--mute);flex:none}
+.lb .pa{width:42px;height:42px;font-size:1.3rem}.lname{flex:1;min-width:0}
+.lname b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lname small{display:block;color:var(--mute);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpts{font-size:1.4rem;font-weight:700;color:var(--gold);flex:none}
+.lbar{height:10px;background:var(--panel);border-radius:99px;overflow:hidden;margin:10px 0 8px}.lfill{height:100%;border-radius:99px;transition:width .9s cubic-bezier(.3,1.2,.5,1)}
+.lrk{display:flex;align-items:center;gap:8px}.lrkbar{flex:1;height:5px;background:var(--panel);border-radius:99px;overflow:hidden}.lrkfill{height:100%;background:var(--gold);transition:width .9s}
+.lrk small{color:var(--mute);font-size:.75rem;white-space:nowrap}.lb .pens{flex-direction:row;margin-top:10px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tab="play">
+<div class="wrap">
+  <header class="top">
+    <h1><img class="logo" src="icon-192.png" alt=""><span>Bin Bandits</span></h1>
+    <button class="ib" id="roomBtn" aria-label="Room menu">🏠 <span id="roomName"></span> ▾</button>
+    <button class="ib" id="themeBtn" aria-label="Switch between light and dark mode">☀️</button>
+  </header>
+  <div class="rmenu" id="rmenu" hidden>
+    <div class="rcode">🔑 Room code <b id="rcode"></b></div>
+    <button id="roomShare">📤 Share</button><button id="roomSwitch">🔄 Switch</button><button id="roomLeave">🚪 Leave</button><button id="roomDel" hidden>🗑️ Delete room</button>
+  </div>
+  <div class="cd" id="cd"><div class="cdt" id="cdTitle"></div><div class="cdb" id="cdBoxes"></div></div>
+
+  <div class="banner" id="demo" hidden>Demo mode: scores are only saved on this device. Add your Firebase URL in <code>index.html</code> (see <code>DB_URL</code>) so everyone shares one leaderboard.</div>
+
+  <div class="card" id="joinCard">
+    <h2>Pick your bin-name</h2>
+    <div class="join">
+      <input id="name" maxlength="16" placeholder="e.g. Lid Lifter Dave" autocomplete="off" aria-label="Username">
+      <button id="joinBtn">Join</button>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+    <p class="how">How it works: do a chore, snap a photo, earn points and climb the board. Do a chore every week for streak bonuses.</p>
+  </div>
+
+  <div class="card" id="playCard" data-tab="play" hidden>
+    <div class="me"><div class="pic" id="myPic" role="button" tabindex="0" aria-label="Change profile picture"></div><div style="flex:1;min-width:0"><b id="meName"></b><small id="meTitle"></small></div><button class="link" id="leave">Not you?</button></div>
+    <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+    <div class="tasks" id="tasks"></div>
+    <div id="withBox" hidden>
+      <p class="hint" style="text-align:left;margin:0 0 8px">Cleaned with someone? Tap them to split the points.</p>
+      <div id="chips"></div>
+    </div>
+    <div class="earn" id="preview"></div>
+    <button id="bin"><span class="ic">📸</span>Snap proof!</button>
+    <p class="err" id="err2" role="alert"></p>
+    <div class="stats">
+      <div class="stat"><b id="myPts">0</b><span>points</span></div>
+      <div class="stat"><b id="myBins">0</b><span>bins</span></div>
+      <div class="stat"><b id="myCleans">0</b><span>kitchens</span></div>
+    </div>
+    <div class="pillrow" id="streakInfo"></div>
+    <button class="sec" id="notifBtn" hidden>🔔 Turn on notifications</button>
+    <p class="hint" id="notifHint"></p>
+    
+  </div>
+
+  <div class="card" data-tab="play">
+    <h2>🗑️ Bin Rota</h2>
+    <div id="rota"><div class="empty">Loading this week’s bin duty…</div></div>
+  </div>
+
+  <div class="card" data-tab="play">
+    <h2>⚡ Boosts &amp; champion</h2>
+    <div id="week"></div>
+  </div>
+
+  <div class="card" data-tab="board">
+    <h2>💰 Prize Pot</h2>
+    <div class="potn" id="potN"></div>
+    <p class="how" id="potT" style="text-align:center;margin:6px 0 0"></p>
+  </div>
+
+  <div class="card" data-tab="board">
+    <h2>The Leaderboard</h2>
+    
+    <div id="board"><div class="empty">No bandits yet. Be the first!</div></div>
+  </div>
+
+  <div class="card" id="hallCard" data-tab="board" hidden>
+    <h2>Hall of Fame 👑</h2>
+    <div class="hall" id="hall"></div>
+  </div>
+
+  <div class="card" data-tab="bounty">
+    <h2>🎯 Bin Bounties</h2>
+    <p class="how">Offer points for a job you hate. First to prove it wins. The first housemate to do it and snap proof gets the reward.</p>
+    <div id="bForm" class="fold"><button class="sec" id="bNew">＋ Post a bounty</button><div id="bBody">
+      <input id="bTitle" maxlength="40" placeholder="What needs doing? e.g. clean the oven" aria-label="Job">
+      <label for="bAmt" class="how" style="display:block;margin:12px 0 6px">Reward in points (50 to 500)</label>
+      <input id="bAmt" type="number" inputmode="numeric" min="50" max="500" step="10" value="100">
+      <div class="rewards" id="bRewards"></div>
+      <button id="bPost" style="width:100%">Post bounty</button></div>
+    </div>
+    <p class="err" id="bErr" role="alert"></p>
+    <h2 style="margin:18px 0 10px;font-size:1.2rem">Open jobs</h2>
+    <div id="bounties"></div>
+    <div id="bDone" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card" data-tab="shame">
+    <h2>🐌 The Bin Dodgers</h2>
+    <p class="how">The 3 housemates who took out the fewest bins last week. It refreshes every Monday.</p>
+    <div id="shame"></div>
+  </div>
+
+  <div class="card" data-tab="power">
+    <h2>🎁 Weekly bonus</h2>
+    <div id="bonus"></div>
+  </div>
+
+  <div class="card" data-tab="power">
+    <h2>🦸 Superpowers</h2>
+    <p class="how" id="powerHow"></p>
+    <div id="powers"></div>
+  </div>
+
+  <div class="card" data-tab="badge">
+    <h2>🏅 Badge Collection</h2>
+    <p class="how" id="badgeCount"></p>
+    <div id="badges"></div>
+  </div>
+
+  <div class="card" data-tab="wall">
+    <h2>Proof wall</h2>
+    <div id="feed"><div class="empty">No proof yet. Snap a bin pic to score!</div></div>
+  </div>
+  <p class="admin"><button class="link" id="adminBtn">Admin</button></p>
+</div>
+
+<div id="gate" hidden><div class="gb">
+  <h1 style="justify-content:center;padding:0"><img class="logo" src="icon-192.png" alt=""><span>Bin Bandits</span></h1>
+  <p class="how" style="text-align:center">Play with your flat, family or neighbours. Every room has its own players and scores.</p>
+  <div id="gRooms"></div>
+  <h2>Join a room</h2>
+  <input id="gCode" maxlength="12" placeholder="Room code" autocapitalize="characters" aria-label="Room code">
+  <button id="gJoin" style="width:100%;margin-top:8px">Join room</button>
+  <h2 style="margin-top:22px">Create a room</h2>
+  <input id="gName" maxlength="20" placeholder="Room name, e.g. Flat 12" aria-label="Room name">
+  <input id="gPin" maxlength="12" placeholder="Admin PIN (you choose, 4+ characters)" aria-label="Admin PIN" style="margin-top:8px">
+  <button id="gMake" style="width:100%;margin-top:8px">Create room</button>
+  <p class="err" id="gErr" role="alert"></p>
+</div></div>
+
+<div id="win" hidden><div id="wconf"></div><div class="wb"><div class="wtro">🏆</div><h2>Term champion!</h2><div class="pa big" id="wAv"></div><div class="wname" id="wName"></div><p id="wPts"></p><p id="wTerm"></p><button id="wOk">Nice one! 🎉</button></div></div>
+
+<div id="prof" hidden><div class="pk" id="profBox"></div></div>
+
+<div id="picker" hidden><div class="pk">
+  <h2>Your look</h2>
+  <input id="nameIn" maxlength="16" placeholder="Your name" aria-label="Your name"><button class="mini" id="nameBtn" style="margin-top:8px">Save name</button><p class="err" id="nameErr"></p>
+  <div class="egrid" id="egrid"></div>
+  <b>Bar colour</b><div class="sws" id="barCols"></div>
+  <b>Avatar background</b><div class="sws" id="bgCols"></div>
+  <div class="prow"><button class="mini" id="upBtn">📷 Use my own photo</button><button class="link" id="noPic">Remove</button></div>
+  <input type="file" id="upFile" accept="image/*" hidden>
+  <button class="link" id="pkClose">Close</button>
+</div></div>
+
+<nav class="nav" id="nav">
+  <button class="on" data-t="play" id="navPlay"><i>📸</i>Play</button>
+  <button data-t="board"><i>🏆</i>Board</button>
+  <button data-t="bounty" id="navB"><i>🎯</i>Bounties</button>
+  <button data-t="wall" id="navW"><i>🖼️</i>Proof</button>
+  <button data-t="badge"><i>🏅</i>Badges</button>
+  <button data-t="shame" id="navD"><i>🐌</i>Dodgers</button>
+  <button data-t="power" id="navP"><i>🦸</i>Powers</button>
+</nav>
+
+<script>
+// ---- SETUP: paste your Firebase Realtime Database URL here (no trailing slash) ----
+// e.g. "https://my-house-bins-default-rtdb.europe-west1.firebasedatabase.app"
+const DB_URL = "https://binbandits-c4250-default-rtdb.europe-west1.firebasedatabase.app/";
+// -----------------------------------------------------------------------------------
+// Every database request is signed with a free anonymous Firebase sign-in (needed by the secure database rules).
+const API_KEY = "AIzaSyDhIcl2ROzHy_Azu-rJhNRsk43_j2ZitoI";
+if (DB_URL) {
+  const rawFetch = window.fetch.bind(window); let tok = "", exp = 0, pend = null;
+  const login = async () => {
+    const post = (u, h, b) => rawFetch(u, { method: "POST", headers: { "Content-Type": h }, body: b }).then(r => r.json());
+    const rt = localStorage.getItem("bins_rt");
+    if (rt) {
+      const j = await post(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, "application/x-www-form-urlencoded", "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt));
+      if (j.id_token) { tok = j.id_token; exp = Date.now() + (+j.expires_in || 3600) * 1000; localStorage.setItem("bins_rt", j.refresh_token); return tok; }
+    }
+    const j = await post(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, "application/json", JSON.stringify({ returnSecureToken: true }));
+    tok = j.idToken; exp = Date.now() + (+j.expiresIn || 3600) * 1000; if (j.refreshToken) localStorage.setItem("bins_rt", j.refreshToken); return tok;
+  };
+  const getTok = async () => { if (tok && Date.now() < exp - 60000) return tok; if (!pend) pend = login().finally(() => { pend = null; }); return pend; };
+  window.fetch = async (u, o) => (typeof u === "string" && u.startsWith(DB_URL)) ? rawFetch(u + (u.includes("?") ? "&" : "?") + "auth=" + await getTok(), o) : rawFetch(u, o);
+}
+const LEGACY = "CAMBER15"; // your flat's existing scores live in this room (change it to anything hard to guess, in index.html, sw.js and notify.js)
+let ROOM = !DB_URL ? "LOCAL" : localStorage.getItem("bins_room") || (localStorage.getItem("bins_me") && !localStorage.getItem("bins_gate") ? LEGACY : "");
+if (ROOM && DB_URL) try { localStorage.setItem("bins_room", ROOM); } catch (e) {}
+const SFX = ROOM && ROOM !== LEGACY ? "_" + ROOM : "";
+let B = ROOM && ROOM !== LEGACY && DB_URL ? DB_URL + "/rooms/" + ROOM : DB_URL, roomInfo = {}, roomGone = false;
+function showGate() {
+  const g = id => document.getElementById(id); g("gate").hidden = false;
+  let list = []; try { list = JSON.parse(localStorage.getItem("bins_rooms") || "[]"); } catch (e) {}
+  const go = (code, name) => {
+    list = [{ code, name }, ...list.filter(r => r.code !== code)].slice(0, 8);
+    try { localStorage.setItem("bins_rooms", JSON.stringify(list)); localStorage.setItem("bins_room", code); localStorage.removeItem("bins_gate"); } catch (e) {}
+    location.reload();
+  };
+  list.forEach(r => { const b = document.createElement("button"); b.className = "sec"; b.textContent = "▶ " + r.name + " (" + r.code + ")"; b.onclick = () => go(r.code, r.name); g("gRooms").append(b); });
+  g("gJoin").onclick = async () => {
+    const code = g("gCode").value.trim().toUpperCase(), err = g("gErr"); err.textContent = "";
+    if (code.length < 3) { err.textContent = "Enter the room code."; return; }
+    if (code === LEGACY) return go(code, "Our flat");
+    try {
+      const info = await (await fetch(`${DB_URL}/rooms/${code}/info.json`)).json();
+      if (!info) { err.textContent = "No room with that code."; return; } go(code, info.name || code);
+    } catch (e) { err.textContent = "Couldn’t reach the server. Try again."; }
+  };
+  g("gMake").onclick = async () => {
+    const name = g("gName").value.trim() || "My room", pin = g("gPin").value.trim(), err = g("gErr"); err.textContent = "";
+    if (pin.length < 4) { err.textContent = "Your admin PIN needs 4 or more characters."; return; }
+    let code = ""; for (let i = 0; i < 6; i++) code += "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)];
+    try {
+      await fetch(`${DB_URL}/rooms/${code}/info.json`, { method: "PUT", body: JSON.stringify({ name, pin, created: Date.now() }) });
+      alert("Room created! Your room code is " + code + ". Share it with your friends."); go(code, name);
+    } catch (e) { err.textContent = "Couldn’t create the room. Try again."; }
+  };
+}
+if (!ROOM) { showGate(); throw new Error("Choose a room first"); }
+
+const POINTS = 100;
+// Scores reset after each term's last day ("end", inclusive). Edit these dates when new ones are announced.
+const TERMS = [
+  { id: "autumn-2026", name: "Autumn Term 2026", end: "2026-12-11" },
+  { id: "spring-2027", name: "Spring Term 2027", end: "2027-03-19" },
+  { id: "summer-2027", name: "Summer Term 2027", end: "2027-05-29" },
+  { id: "autumn-2027", name: "Autumn Term 2027", end: null }
+];
+const _d = new Date(), today = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0");
+const CUR = TERMS.find(t => !t.end || today <= t.end);
+const tpath = id => id === "autumn-2026" ? "players" : "seasons/" + id + "/players";
+let champ = "", hallData = [], comments = {}, openC = {}, cSig = "";
+const newId = () => Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+const DUTY_BONUS = 50, DUTY_PENALTY = 50;
+const weekNow = () => Math.floor((Date.UTC(_d.getFullYear(), _d.getMonth(), _d.getDate()) / 864e5 - 4) / 7);
+const EVENTS = [
+  { t: ["bins"], m: 2, l: "🌪️ Bin storm! Bins score double today." },
+  { t: ["full", "half"], m: 1.5, l: "🍽️ Kitchen rush! Kitchen jobs score +50% today." }
+];
+let _h = 0; for (const c of today) _h = (_h * 31 + c.charCodeAt(0)) >>> 0;
+const EV = _h % 3 === 0 ? EVENTS[Math.floor(_h / 3) % EVENTS.length] : null;
+const BADGES = { early: ["🌅", "Early Bird (take the bins out before 8am)"], owl: ["🦉", "Night Owl (do a chore after 10pm)"], clean10: ["✨", "Clean Machine (do 10 kitchen jobs)"], bin10: ["🏅", "Bin Boss (take the bins out 10 times)"], fire: ["🔥", "Fire Starter (do a chore 4 weeks in a row)"], hunter: ["🎯", "Bounty Hunter (claim a bounty)"] };
+const PRIZES = { pts: "💰 +200 points", x2: "⚡ double points on next chore" };
+let meta = {}, bounties = [], duty = null, prize = null, claimB = null;
+// Admin password: CHANGE THIS. Anyone who reads the page source can see it, so it only keeps out casual cheaters.
+const ADMIN_PASSWORD = "ADMINPIN";
+const COLORS = ["#2fe39a","#4da3ff","#ff9d2e","#b66bff","#ff4fa3","#18d4d4","#a6e22e","#ffc928"];
+const TITLES = [[0,"Bin Rookie"],[3,"Lid Lifter"],[8,"Wheelie Warrior"],[15,"Kerb Commander"],[30,"Bin Legend"],[50,"Trash Destroyer"],[70,"Garbage Champion"],[100,"Stench Master"]];
+const $ = id => document.getElementById(id);
+let me = null, players = [], proofs = [], admin = false, task = "bins";
+const withs = new Set();
+const TASKS = {
+  bins: { label: "Bins", pts: POINTS, i: "🗑️", bin: 1, solo: 1 },
+  full: { label: "Whole kitchen", pts: 500, i: "🍽️" },
+  half: { label: "Half the kitchen", pts: 200, i: "🧽" }
+};
+
+const key = n => n.trim().toLowerCase().replace(/[.$#\[\]\/\s]+/g, "_");
+const title = b => TITLES.filter(t => b >= t[0]).pop()[1];
+const color = k => { let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+
+// ---- storage layer (Firebase REST, or localStorage fallback) ----
+const demo = !DB_URL;
+const lkey = t => t === "autumn-2026" ? "bins_demo" : "bins_demo_" + t;
+const local = {
+  get: t => { try { return JSON.parse(localStorage.getItem(lkey(t)) || "{}"); } catch (e) { return {}; } },
+  set: (t, d) => { try { localStorage.setItem(lkey(t), JSON.stringify(d)); } catch (e) {} }
+};
+async function add(name, pts = 0, bins = 0, cleans = 0, t = CUR.id, ex = {}) {
+  if (roomGone) return;
+  const k = key(name);
+  if (demo) {
+    const d = local.get(t), p = d[k] || { name, points: 0, bins: 0, cleans: 0 };
+    p.points += pts; p.bins += bins; p.cleans = (p.cleans || 0) + cleans; p.last = Date.now();
+    Object.entries(ex).forEach(([a, v]) => { if (a.includes("/")) { const [x, y] = a.split("/"); (p[x] = p[x] || {})[y] = v; } else p[a] = v; });
+    d[k] = p; local.set(t, d); return;
+  }
+  const inc = v => ({ ".sv": { increment: v } });
+  const r = await fetch(`${B}/${tpath(t)}/${k}.json`, {
+    method: "PATCH",
+    body: JSON.stringify({ name, last: Date.now(), points: inc(pts), bins: inc(bins), cleans: inc(cleans), ...ex })
+  });
+  if (!r.ok) throw new Error("save failed");
+}
+async function load(t = CUR.id) {
+  if (demo) return Object.values(local.get(t));
+  const r = await fetch(`${B}/${tpath(t)}.json`);
+  if (!r.ok) throw new Error("load failed");
+  return Object.values((await r.json()) || {});
+}
+async function loadHall() {
+  const hall = $("hall"); hall.textContent = ""; hallData = [];
+  for (const t of TERMS.slice(0, TERMS.indexOf(CUR))) {
+    try {
+      const all = await load(t.id), w = all.filter(p => p.points > 0).sort((a, b) => b.points - a.points)[0];
+      if (!w) continue;
+      const row = document.createElement("div"), l = document.createElement("div");
+      const n = document.createElement("b"), sm = document.createElement("small"), pt = document.createElement("b");
+      n.textContent = "👑 " + w.name; sm.textContent = t.name + " · pot £" + Math.max(0, all.length - 1) * 5; pt.textContent = w.points.toLocaleString() + " pts";
+      l.append(n, sm); row.append(l, pt); hall.append(row); champ = key(w.name); hallData.push({ id: t.id, term: t.name, name: w.name, pts: w.points, pot: Math.max(0, all.length - 1) * 5 });
+    } catch (e) {}
+  }
+  $("hallCard").hidden = !hall.children.length; render(); maybeAnnounce();
+}
+function showTerm() {
+  const box = $("cdBoxes"), title = $("cdTitle");
+  const draw = () => {
+    if (!CUR.end) { title.textContent = CUR.name + ": end date to be announced"; box.textContent = ""; return; }
+    const ms = new Date(CUR.end + "T23:59:59.999") - new Date();
+    if (ms <= 0) {
+      title.textContent = CUR.name + " is over. Final scores!";
+      if (!sessionStorage.getItem("bins_rl")) { sessionStorage.setItem("bins_rl", "1"); setTimeout(() => location.reload(), 2500); }
+      return;
+    }
+    const t = Math.floor(ms / 1000), v = [Math.floor(t / 86400), Math.floor(t % 86400 / 3600), Math.floor(t % 3600 / 60), t % 60];
+    title.textContent = CUR.name + " ends in";
+    box.innerHTML = ["days", "hrs", "min", "sec"].map((l, i) => `<div><b>${String(v[i]).padStart(2, "0")}</b><small>${l}</small></div>`).join("");
+    $("cd").classList.toggle("hot", ms < 3 * 864e5);
+  };
+  draw(); setInterval(draw, 1000);
+}
+function partners() {
+  if (TASKS[task].solo || !me) return [];
+  return [...withs].filter(n => players.some(p => p.name === n && key(n) !== key(me)));
+}
+function renderChips() {
+  $("withBox").hidden = !!TASKS[task].solo;
+  const others = players.filter(p => !me || key(p.name) !== key(me)).map(p => p.name).sort((a, b) => a.localeCompare(b));
+  const box = $("chips"); box.textContent = "";
+  others.forEach(n => {
+    const c = document.createElement("button"); c.className = "chip" + (withs.has(n) ? " on" : ""); c.textContent = n;
+    c.onclick = () => { withs.has(n) ? withs.delete(n) : withs.add(n); renderChips(); };
+    box.append(c);
+  });
+  if (!others.length) box.innerHTML = '<span class="hint">Nobody else has joined yet.</span>';
+  const w = partners().length, a = awardFor(me || "", Math.floor(TASKS[task].pts / (1 + w)), task, 1 + w);
+  const pv = $("preview"); pv.textContent = ""; pv.append(el("span", "big", "+" + a.pts), el("span", "", "pts"));
+  if (w) pv.append(el("span", "pill sm", "🤝 split " + (w + 1)));
+  if (a.m > 1) pv.append(el("span", "pill sm", "✨ ×" + +a.m.toFixed(2)));
+  if (a.d) pv.append(el("span", "pill sm", "🗑️ +" + a.d + " duty"));
+  pv.append(el("span", "pill sm", "📸 photo needed"));
+  if (me && mystery() === task && (players.find(x => key(x.name) === key(me)) || {}).mys !== dayStr()) pv.append(el("span", "pill sm hot", "🎁 mystery box"));
+  if (!$("bin").disabled) $("bin").innerHTML = '<span class="ic">📸</span>Snap proof! +' + a.pts;
+}
+function render() {
+  renderChips();
+  $("bForm").hidden = !me || demo;
+  const list = players.slice().sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+  const board = $("board");
+  if (!list.length) { board.innerHTML = '<div class="empty">No bandits yet. Be the first!</div>'; return; }
+  const max = Math.max(...list.map(p => p.points), 1), cap = Math.max(1000, Math.ceil(max * 1.25 / 500) * 500), medals = ["🥇", "🥈", "🥉"], existing = {};
+  board.querySelectorAll(".lb").forEach(r => existing[r.dataset.k] = r);
+  board.querySelector(".empty")?.remove();
+  list.forEach((p, i) => {
+    const k = key(p.name), jobs = (p.bins || 0) + (p.cleans || 0); let row = existing[k];
+    if (!row) {
+      row = el("div", "lb"); row.dataset.k = k;
+      row.innerHTML = '<div class="lb1"><span class="lrank"></span><u class="pa"></u><div class="lname"><b></b><small></small></div><div class="lpts"></div></div><div class="lbar"><div class="lfill"></div></div><div class="lrk"><div class="lrkbar"><div class="lrkfill"></div></div><small></small></div><span class="pens" hidden><button class="pen">−100</button><button class="pen kick">Remove</button></span>';
+      board.appendChild(row);
+      row.querySelector(".kick").onclick = () => removePlayer(p.name);
+      row.querySelector(".pen").onclick = async () => {
+        if (!confirm("Remove " + POINTS + " points from " + p.name + "?")) return;
+        try { await add(p.name, -POINTS); } catch (e) { alert("Couldn't remove points. Try again."); }
+        refresh();
+      };
+    }
+    let ci = 0; TITLES.forEach((t, x) => { if (jobs >= t[0]) ci = x; });
+    const nx = TITLES[ci + 1], f = row.querySelector(".lfill");
+    row.querySelector(".lrank").textContent = medals[i] || i + 1;
+    row.querySelector(".lname b").textContent = p.name + (me && k === key(me) ? " (you)" : "") + (k === champ ? " 🏆" : "");
+    row.querySelector(".lname small").textContent = TITLES[ci][1] + (p.streak && p.wk >= weekNow() - 1 ? " · 🔥" + p.streak : "") + " " + Object.keys(p.badges || {}).map(b => (BADGES[b] || [""])[0]).join("");
+    row.querySelector(".lpts").textContent = p.points.toLocaleString();
+    f.style.background = (profiles[k] || {}).c || color(k); f.style.width = Math.max(3, p.points / cap * 100) + "%";
+    row.querySelector(".lrkfill").style.width = (nx ? Math.round((jobs - TITLES[ci][0]) / (nx[0] - TITLES[ci][0]) * 100) : 100) + "%";
+    row.querySelector(".lrk small").textContent = nx ? `${nx[0] - jobs} to ${nx[1]}` : "Top rank 👑";
+    paint(row.querySelector(".pa"), p.name);
+    row.classList.toggle("meRow", !!me && k === key(me)); row.classList.toggle("first", i === 0 && p.points > 0);
+    row.style.order = i; row.querySelector(".pens").hidden = !admin;
+  });
+  board.style.display = "flex"; board.style.flexDirection = "column";
+  Object.keys(existing).forEach(k => { if (!list.some(p => key(p.name) === k)) existing[k].remove(); });
+  const mine = list.find(p => me && key(p.name) === key(me));
+  $("myPts").textContent = mine ? mine.points.toLocaleString() : 0;
+  $("myBins").textContent = mine ? mine.bins : 0;
+  $("myCleans").textContent = mine ? (mine.cleans || 0) : 0;
+  const W = weekNow(), st = mine && mine.wk >= W - 1 ? mine.streak : 0;
+  renderBadges(mine); renderPowers(mine); renderBonus(); renderPot(); renderShame();
+  const si = $("streakInfo"); si.textContent = "";
+  if (st) si.append(el("span", "pill sm hot", "🔥 " + st + " week streak ×" + (1 + 0.1 * Math.min(st - 1, 5)).toFixed(1)));
+  if (mine) si.append(el("span", "pill sm", "🪙 " + Math.max(0, (mine.points || 0) - (mine.spent || 0)).toLocaleString()));
+  if (mine && mine.power) si.append(el("span", "pill sm", "⚡ next chore ×2"));
+  if (mine && mine.badges) Object.keys(mine.badges).forEach(k => si.append(el("span", "pill sm", (BADGES[k] || [""])[0])));
+  $("meTitle").textContent = title(mine ? mine.bins + (mine.cleans || 0) : 0);
+}
+const lp = {
+  get: () => { try { return JSON.parse(localStorage.getItem("bins_demo_proofs") || "{}"); } catch (e) { return {}; } },
+  set: d => { try { localStorage.setItem("bins_demo_proofs", JSON.stringify(d)); } catch (e) { throw new Error("storage full"); } }
+};
+function evMult(tk) {
+  let m = 1;
+  if (EV && EV.t.includes(tk)) m *= EV.m;
+  if (dusty() && (tk === "full" || tk === "half")) m *= 1.5;
+  seasonal().forEach(x => { if (x.t.includes(tk)) m *= x.m; });
+  return { m: Math.min(m, 4) };
+}
+const dusty = () => meta.lastKitchen && Date.now() - meta.lastKitchen > 3 * 864e5;
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const dayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const toast = t => { const d = el("div", "toast", t); document.body.append(d); setTimeout(() => d.remove(), 4000); };
+function seasonal() {
+  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(), out = [];
+  if (md >= 1220 && md <= 1227) out.push({ t: ["bins"], m: md === 1225 ? 3 : 2, i: "🎄", l: md === 1225 ? "Christmas Day bin storm! Bins score ×3 today." : "Christmas bin storm! Bins score ×2 until 27 Dec." });
+  if (d.getDay() === 0) out.push({ t: ["full", "half"], m: 2, i: "🧼", l: "Deep-clean Sunday! Kitchen jobs score ×2 today." });
+  return out;
+}
+function mystery() {
+  let h = 0; for (const c of dayStr() + "mys") h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 3 === 0 ? null : ["full", "half", "bins"][(h >> 3) % 3];
+}
+const POWERS = [
+  ["gloves", "🧤", "Rubber Gloves", "+10% on every chore", 300], ["morning", "☀️", "Morning Person", "Chores before noon +20%", 350],
+  ["early", "🌅", "Early Bird Pro", "Bins before 9am +50%", 400], ["solo", "🐺", "Lone Wolf", "Chores done solo +15%", 450],
+  ["kitchen", "🍳", "Kitchen Whisperer", "Kitchen jobs +25%", 550], ["weekday", "💼", "Weekday Warrior", "Mon to Fri chores +10%", 600],
+  ["magnet", "🎯", "Bounty Magnet", "Bounty rewards +25%", 700], ["weekend", "🎉", "Weekend Hero", "Sat and Sun chores +40%", 800],
+  ["streak", "🔥", "Streak Master", "Streak bonus 15% a week, not 10%", 900], ["kingb", "🏹", "Bounty King", "+100 on every bounty", 1000],
+  ["shield", "🛡️", "Duty Shield", "Skipping bin duty never costs you", 1100], ["hat", "🎩", "Kitchen Hat-trick", "+30 on every kitchen job", 1250],
+  ["team", "🤝", "Team Player", "+40 on every split chore", 1400], ["storm", "🌪️", "Storm Rider", "Event days are 25% stronger", 1700],
+  ["night", "🦉", "Night Shift", "Chores after 8pm +30%", 2100], ["golden", "💎", "Golden Touch", "+50 on every chore", 2600],
+  ["overdrive", "⚡", "Overdrive", "+25% on every chore", 3200], ["overlord", "👑", "Bin Overlord", "Bins +50%", 4000]
+];
+const BONUSES = [
+  { id: "lucky", i: "🍀", n: "Lucky Week", d: "+25% on every chore this week" }, { id: "kitchen", i: "🍳", n: "Kitchen Frenzy", d: "Kitchen jobs +50% this week" },
+  { id: "bounty", i: "🎯", n: "Bounty Boost", d: "Bounty rewards +50% this week" }, { id: "flat", i: "🪙", n: "Pocket Change", d: "+30 points on every chore this week" },
+  { id: "x2", i: "⚡", n: "Double Down", d: "Your next chore scores double" }, { id: "cash", i: "💰", n: "Cash Injection", d: "+150 points right now" },
+  { id: "shield", i: "🛡️", n: "Duty Dodger", d: "No penalty if you skip bin duty this week" }, { id: "streak", i: "📈", n: "Streak Surge", d: "Streak bonus doubled this week" },
+  { id: "wknd", i: "🎉", n: "Weekend Warrior", d: "Sat and Sun chores +50% this week" }, { id: "early", i: "🌄", n: "Early Riser", d: "Chores before 10am +40% this week" },
+  { id: "wolf", i: "🐺", n: "Lone Wolf", d: "Solo chores +30% this week" }, { id: "fever", i: "🗑️", n: "Bin Fever", d: "Bins +40% this week" },
+  { id: "owl", i: "🦉", n: "Night Owl", d: "Chores after 8pm +40% this week" }, { id: "hunt", i: "🏹", n: "Bounty Hunter", d: "+60 on every bounty this week" }
+];
+function awardFor(n, share, tk, np = 1) {
+  const p = players.find(x => key(x.name) === key(n)) || {}, W = weekNow(), o = p.powers || {}, bn = p.bonus && p.bonus.w === W ? p.bonus.id : "";
+  const ns = p.wk === W ? (p.streak || 1) : p.wk === W - 1 ? (p.streak || 0) + 1 : 1;
+  const hr = new Date().getHours(), we = [0, 6].includes(new Date().getDay()), fk = tk === "full" || tk === "half", ev = evMult(tk).m;
+  const step = (o.streak ? 0.15 : 0.1) * (bn === "streak" ? 2 : 1);
+  let m = (1 + step * Math.min(ns - 1, 5)) * (o.storm && ev > 1 ? ev * 1.25 : ev) * (p.power === "x2" ? 2 : 1);
+  if (o.gloves) m *= 1.1; if (o.overdrive) m *= 1.25; if (o.night && hr >= 20) m *= 1.3; if (o.morning && hr < 12) m *= 1.2; if (o.solo && np === 1) m *= 1.15;
+  if (o.weekday && !we) m *= 1.1; if (o.weekend && we) m *= 1.4;
+  if (o.early && tk === "bins" && hr < 9) m *= 1.5; if (o.overlord && tk === "bins") m *= 1.5;
+  if (o.kitchen && fk) m *= 1.25; if (o.magnet && tk === "bounty") m *= 1.25;
+  if (bn === "lucky") m *= 1.25; if (bn === "kitchen" && fk) m *= 1.5; if (bn === "bounty" && tk === "bounty") m *= 1.5;
+  if (bn === "wknd" && we) m *= 1.5; if (bn === "early" && hr < 10) m *= 1.4; if (bn === "wolf" && np === 1) m *= 1.3; if (bn === "fever" && tk === "bins") m *= 1.4; if (bn === "owl" && hr >= 20) m *= 1.4;
+  const f = (o.golden ? 50 : 0) + (o.team && np > 1 ? 40 : 0) + (bn === "flat" ? 30 : 0) + (o.kingb && tk === "bounty" ? 100 : 0) + (o.hat && fk ? 30 : 0) + (bn === "hunt" && tk === "bounty" ? 60 : 0);
+  const d = tk === "bins" && duty && !duty.done && key(duty.name) === key(n) ? DUTY_BONUS : 0;
+  return { pts: Math.round(share * m) + f + d, ns, m, pw: p.power === "x2", d };
+}
+function newBadges(p, tk, a) {
+  const T = TASKS[tk] || {}, hr = new Date().getHours(), have = p.badges || {}, out = [];
+  if (tk === "bins" && hr < 8) out.push("early");
+  if (hr >= 22) out.push("owl");
+  if ((p.cleans || 0) + (T.bin ? 0 : 1) >= 10) out.push("clean10");
+  if ((p.bins || 0) + (T.bin ? 1 : 0) >= 10) out.push("bin10");
+  if (a.ns >= 4) out.push("fire");
+  if (tk === "bounty") out.push("hunter");
+  return out.filter(x => !have[x]);
+}
+async function addProof(name, img, tk, partners, ex = {}) {
+  const T = TASKS[tk] || {}, all = [name, ...partners], W = weekNow();
+  const share = Math.floor((ex.base ?? T.pts) / all.length), plan = {}, awards = {};
+  all.forEach(n => { plan[n] = awardFor(n, share, tk, all.length); awards[key(n)] = plan[n].pts; });
+  let box = 0; const mp = players.find(x => key(x.name) === key(name)) || {};
+  if (mystery() === tk && mp.mys !== dayStr()) { box = [50, 75, 100, 150, 200, 300][Math.floor(Math.random() * 6)]; plan[name].pts += box; awards[key(name)] += box; }
+  const id = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  const proof = { user: name, ts: Date.now(), img, removed: false, task: tk, label: ex.label || T.label, each: awards[key(name)], awards, partners, term: CUR.id, wk: W };
+  if (demo) { const d = lp.get(); d[id] = proof; lp.set(d); }
+  else {
+    const r = await fetch(`${B}/proofs/${id}.json`, { method: "PUT", body: JSON.stringify(proof) });
+    if (!r.ok) throw new Error("upload failed");
+  }
+  const b = T.bin ? 1 : 0;
+  await Promise.all(all.map(n => {
+    const a = plan[n], p = players.find(x => key(x.name) === key(n)) || {}, e = { streak: a.ns, wk: W };
+    if (n === name && box) e.mys = dayStr();
+    if (a.pw) e.power = null;
+    newBadges(p, tk, a).forEach(x => e["badges/" + x] = true);
+    return add(n, a.pts, b, 1 - b, CUR.id, e).then(() => demo || fetch(`${B}/weekly/${W}/${key(n)}.json`, { method: "PATCH", body: JSON.stringify({ name: n, pts: { ".sv": { increment: a.pts } }, bins: { ".sv": { increment: b } } }) }));
+  }));
+  if (!demo) {
+    if (plan[name].d) { duty.done = true; fetch(`${B}/duty/${W}.json`, { method: "PATCH", body: JSON.stringify({ done: true }) }); }
+    if (tk === "full" || tk === "half") fetch(`${B}/meta.json`, { method: "PATCH", body: JSON.stringify({ lastKitchen: Date.now() }) });
+  }
+  return { id, mine: awards[key(name)], box };
+}
+async function loadProofs() {
+  let o;
+  if (demo) o = lp.get();
+  else {
+    const r = await fetch(`${B}/proofs.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=20`);
+    if (!r.ok) throw new Error("load failed");
+    o = (await r.json()) || {};
+  }
+  return Object.entries(o).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-20);
+}
+async function removeProof(id, p) {
+  if (demo) { const d = lp.get(); if (d[id]) { d[id].removed = true; d[id].img = null; lp.set(d); } }
+  else {
+    const r = await fetch(`${B}/proofs/${id}.json`, { method: "PATCH", body: JSON.stringify({ removed: true, img: null }) });
+    if (!r.ok) throw new Error("remove failed");
+  }
+  const b = (TASKS[p.task || "bins"] || {}).bin ? 1 : 0, t = p.term || "autumn-2026";
+  await Promise.all([p.user, ...(p.partners || [])].map(n => {
+    const a = p.awards ? p.awards[key(n)] : (p.each ?? POINTS);
+    return add(n, -a, -b, b - 1, t).then(() => demo || p.wk == null || fetch(`${B}/weekly/${p.wk}/${key(n)}.json`, { method: "PATCH", body: JSON.stringify({ name: n, pts: { ".sv": { increment: -a } }, bins: { ".sv": { increment: -b } } }) }));
+  }));
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(im.src); res(c.toDataURL("image/jpeg", 0.6));
+    };
+    im.onerror = () => rej(new Error("bad image"));
+    im.src = URL.createObjectURL(file);
+  });
+}
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60); return h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago";
+}
+let feedF = "all";
+function renderFeed() {
+  if (document.activeElement && document.activeElement.closest(".cm")) return;
+  const box = $("feed"); box.textContent = "";
+  const bar = document.createElement("div"); bar.className = "ff";
+  [["all", "All"], ["mine", "Mine"], ["bins", "Bins"], ["kitchen", "Kitchen"]].forEach(([k, l]) => {
+    const c = document.createElement("button"); c.className = "chip" + (feedF === k ? " on" : ""); c.textContent = l; c.onclick = () => { feedF = k; renderFeed(); }; bar.append(c);
+  });
+  box.append(bar);
+  const list = proofs.slice().reverse().filter(([, p]) => feedF === "all" || (feedF === "mine" ? me && key(p.user) === key(me) : feedF === "bins" ? (p.task || "bins") === "bins" : ["full", "half"].includes(p.task)));
+  if (!list.length) box.insertAdjacentHTML("beforeend", '<div class="empty">Nothing here yet. Snap a bin pic to score!</div>');
+  list.forEach(([id, p]) => box.append(postCard(id, p)));
+  updateBadges();
+}
+function postCard(id, p) {
+  const post = document.createElement("article"); post.className = "post";
+  const hd = document.createElement("div"), av = document.createElement("u"), who = document.createElement("div"), nm = document.createElement("b"), sm = document.createElement("small"), tag = document.createElement("span");
+  hd.className = "ph2"; av.className = "pa"; paint(av, p.user); who.className = "who";
+  nm.textContent = p.user + ((p.partners || []).length ? " + " + p.partners.join(", ") : ""); sm.textContent = ago(p.ts); nm.dataset.who = p.user; who.append(nm, sm);
+  tag.className = "tag"; tag.textContent = p.removed ? "Removed" : "+" + (p.each ?? POINTS); hd.append(av, who, tag); post.append(hd);
+  if (!p.removed && String(p.img || "").startsWith("data:image/jpeg;base64,")) {
+    const im = document.createElement("img"); im.className = "pimg"; im.src = p.img; im.alt = "Proof from " + p.user;
+    im.onclick = () => { const z = document.createElement("div"); z.id = "zoom"; z.innerHTML = "<img alt=''>"; z.firstChild.src = p.img; z.onclick = () => z.remove(); document.body.appendChild(z); };
+    post.append(im);
+  } else { const g = document.createElement("div"); g.className = "pimg gone"; g.textContent = p.removed ? "🚫 Points removed by admin" : "Photo no longer available"; post.append(g); }
+  const cap = document.createElement("p"); cap.className = "cap"; cap.textContent = ((TASKS[p.task || "bins"] || { i: "🎯" }).i) + " " + (p.label || (TASKS[p.task || "bins"] || {}).label || "Chore"); post.append(cap);
+  if (!demo && !p.removed) {
+    const rx = document.createElement("div"), pick = document.createElement("div"), add = document.createElement("button"); rx.className = "rx2"; pick.className = "rpick"; pick.hidden = true;
+    const toggle = async k => { if (!me) return; const mine = ((p.react || {})[k] || {})[key(me)]; await fetch(`${B}/proofs/${id}/react/${k}/${key(me)}.json`, mine ? { method: "DELETE" } : { method: "PUT", body: String(Date.now()) }); refresh(); };
+    REACTS.forEach(([k, em]) => {
+      const m = (p.react || {})[k] || {}, n = Object.keys(m).length, pb = document.createElement("button"); pb.textContent = em; pb.onclick = () => toggle(k); pick.append(pb);
+      if (!n) return; const b = document.createElement("button"); b.className = "re" + (me && m[key(me)] ? " on" : ""); b.textContent = em + " " + n; b.onclick = () => toggle(k); rx.append(b);
+    });
+    add.className = "re"; add.textContent = "☺ React"; add.onclick = () => { pick.hidden = !pick.hidden; }; rx.append(add); post.append(rx, pick);
+    const cm = Object.entries(comments[id] || {}).sort((a, b) => a[0] < b[0] ? -1 : 1), box2 = document.createElement("div"); box2.className = "cm";
+    if (cm.length > 2 && !openC[id]) { const more = document.createElement("button"); more.className = "link"; more.textContent = "View all " + cm.length + " comments"; more.onclick = () => { openC[id] = true; renderFeed(); }; box2.append(more); }
+    (openC[id] ? cm : cm.slice(-2)).forEach(([, c]) => { const l = document.createElement("div"), b = document.createElement("b"); b.textContent = c.u + " "; l.append(b, document.createTextNode(c.t)); box2.append(l); });
+    if (me) {
+      const row = document.createElement("div"), inp = document.createElement("input"), go = document.createElement("button"); row.className = "crow"; inp.placeholder = "Add a comment…"; inp.maxLength = 140; go.className = "mini"; go.textContent = "Send";
+      go.onclick = async () => {
+        const t = inp.value.trim(); if (!t) return; const cid = newId();
+        await fetch(`${B}/comments/${id}/${cid}.json`, { method: "PUT", body: JSON.stringify({ u: me, t, ts: Date.now() }) });
+        fetch("/.netlify/functions/notify", { method: "POST", body: JSON.stringify({ room: ROOM, type: "comment", pid: id, id: cid }) }).catch(() => {});
+        inp.value = ""; loadComments();
+      };
+      row.append(inp, go); box2.append(row);
+    }
+    post.append(box2);
+  }
+  if (admin && !p.removed) {
+    const x = document.createElement("button"); x.className = "rm"; x.textContent = "Delete + remove points";
+    x.onclick = async () => {
+      const names = [p.user, ...(p.partners || [])], e = p.awards ? Object.values(p.awards).join("/") : (p.each ?? POINTS);
+      if (!confirm("Delete this photo and take " + e + " points off " + names.join(", ") + "?")) return;
+      try { await removeProof(id, p); } catch (er) { alert("Couldn’t remove points. Try again."); }
+      refresh();
+    };
+    post.append(x);
+  }
+  return post;
+}
+let tick = 0, profKeys = "";
+async function refresh(m) {
+  try { players = await load(); render(); } catch (e) {}
+  const pk = players.map(p => key(p.name)).sort().join();
+  if (!demo && pk !== profKeys) { profKeys = pk; loadProfiles(); }
+  if (m !== "poll" || ++tick % 12 === 0) { try { proofs = await loadProofs(); renderFeed(); } catch (e) {} }
+  if (demo) return;
+  try { meta = (await (await fetch(`${B}/meta.json`)).json()) || {}; renderChips(); } catch (e) {}
+  loadComments();
+  try {
+    const o = (await (await fetch(`${B}/bounties.json?orderBy=${encodeURIComponent('"$key"')}&limitToLast=15`)).json()) || {};
+    bounties = Object.entries(o).sort((a, b) => a[0] < b[0] ? -1 : 1); renderBounties();
+  } catch (e) {}
+}
+function renderBadges(mine) {
+  const have = (mine && mine.badges) || {}, box = $("badges"); box.textContent = "";
+  const prog = { clean10: [(mine && mine.cleans) || 0, 10], bin10: [(mine && mine.bins) || 0, 10], fire: [mine && mine.wk >= weekNow() - 1 ? mine.streak || 0 : 0, 4] };
+  let n = 0;
+  Object.entries(BADGES).forEach(([k, [em, txt]]) => {
+    const [name, how] = txt.split(" (").map(x => x.replace(")", "")), got = !!have[k]; if (got) n++;
+    const row = document.createElement("div"); row.className = "bd " + (got ? "on" : "off");
+    const ic = document.createElement("i"), w = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small"), st = document.createElement("div");
+    ic.textContent = em; w.className = "who"; b.textContent = name; sm.textContent = how[0].toUpperCase() + how.slice(1); w.append(b, sm);
+    st.className = "pr"; st.textContent = got ? "✓" : prog[k] ? Math.min(prog[k][0], prog[k][1]) + "/" + prog[k][1] : "";
+    row.append(ic, w, st); box.append(row);
+  });
+  $("badgeCount").textContent = n + " of " + Object.keys(BADGES).length + " collected. Do the jobs below to unlock the rest!";
+}
+function renderTasks() {
+  renderBadges(null);
+  renderRewards();
+  $("tasks").innerHTML = Object.entries(TASKS).map(([k, t]) => `<button class="task${k === task ? " on" : ""}" data-t="${k}"><i>${t.i}</i><b>${t.label}</b><span>+${t.pts}</span></button>`).join("");
+}
+function renderRewards() {
+  const box = $("bRewards"); box.textContent = "";
+  [50, 100, 250, 500].forEach(v => {
+    const c = document.createElement("button"); c.className = "chip" + (+$("bAmt").value === v ? " on" : ""); c.textContent = v;
+    c.onclick = () => { $("bAmt").value = v; renderRewards(); }; box.append(c);
+  });
+}
+$("bAmt").addEventListener("input", renderRewards);
+function renderBounties() {
+  $("bForm").hidden = !me || demo;
+  const box = $("bounties"), done = $("bDone"); box.textContent = ""; done.textContent = "";
+  const all = bounties.slice().reverse(), open = all.filter(([, b]) => !b.claimedBy), shut = all.filter(([, b]) => b.claimedBy).slice(0, 3);
+  updateBadges();
+  if (!open.length) box.innerHTML = '<div class="empty">No open jobs right now. Post one above!</div>';
+  open.forEach(([id, b]) => {
+    const row = document.createElement("div"); row.className = "bounty";
+    const rw = document.createElement("div"); rw.className = "rw"; rw.textContent = "+" + b.pts;
+    const w = document.createElement("div"), t = document.createElement("b"), sm = document.createElement("small"); w.className = "who";
+    t.textContent = b.title; sm.textContent = "Posted by " + b.by + ", " + ago(b.ts); w.append(t, sm); row.append(rw, w);
+    if (me && key(b.by) !== key(me)) {
+      const c = document.createElement("button"); c.className = "mini"; c.textContent = "I did it 📸";
+      c.onclick = () => { claimB = { id, title: b.title, pts: b.pts }; $("photo").click(); }; row.append(c);
+    }
+    if (admin || (me && key(b.by) === key(me))) {
+      const x = document.createElement("button"); x.className = "rm"; x.textContent = "Delete";
+      x.onclick = async () => { if (confirm("Delete this bounty? Points already awarded stay.")) { await fetch(`${B}/bounties/${id}.json`, { method: "DELETE" }); refresh(); } }; row.append(x);
+    }
+    box.append(row);
+  });
+  if (shut.length) {
+    const h = document.createElement("small"); h.style.color = "var(--mute)"; h.textContent = "Recently claimed"; done.append(h);
+    shut.forEach(([, b]) => { const r = document.createElement("div"); r.className = "bounty done"; r.textContent = `✅ ${b.title}: ${b.claimedBy} (+${b.pts})`; done.append(r); });
+  }
+}
+$("bPost").onclick = async () => {
+  const t = $("bTitle").value.trim(); $("bErr").textContent = "";
+  if (t.length < 3) { $("bErr").textContent = "Describe the job first (at least 3 letters)."; return; }
+  const amt = Math.round(+$("bAmt").value);
+  if (!(amt >= 50 && amt <= 500)) { $("bErr").textContent = "Reward must be between 50 and 500 points."; return; }
+  if (!me || demo) return;
+  const id = newId();
+  await fetch(`${B}/bounties/${id}.json`, { method: "PUT", body: JSON.stringify({ title: t, pts: amt, by: me, ts: Date.now() }) });
+  fetch("/.netlify/functions/notify", { method: "POST", body: JSON.stringify({ room: ROOM, type: "bounty", id }) }).catch(() => {});
+  $("bTitle").value = ""; refresh();
+};
+function renderRota() {
+  const box = $("rota"); box.textContent = "";
+  if (!duty) { box.append(el("div", "empty", "Bin duty appears once someone has joined.")); return; }
+  const mine = me && key(duty.name) === key(me), W = weekNow(), left = (8 - _d.getDay()) % 7 || 7;
+  const names = players.map(p => p.name).sort((a, b) => key(a) < key(b) ? -1 : 1);
+  const hero = el("div", "duty" + (mine && !duty.done ? " me" : "")), av = el("div", "av"), t = el("div");
+  paint(av, duty.name);
+  t.append(el("b", "", mine ? "Your turn!" : duty.name), el("small", "", "🗑️ " + left + (left === 1 ? " day" : " days") + " left"), el("span", "pill " + (duty.done ? "done" : "todo"), duty.done ? "✅ Done" : "⏳ To do"));
+  t.firstChild.style.fontSize = "1.3rem"; hero.append(av, t); box.append(hero);
+  const r = el("div", "rules"), g = el("div", "g", "+" + DUTY_BONUS + " 🎉"), x = el("div", "r", "−" + DUTY_PENALTY + " 💩");
+  g.title = "If they do the bins"; x.title = "If the week ends undone (never below 0)"; r.append(g, x); box.append(r);
+  if (names.length > 1) { const n = el("div", "next"); n.append(el("span", "pill nl", "Next")); [1, 2, 3].slice(0, names.length - 1).forEach(i => { const a = el("u", "pa"); paint(a, names[(W + i) % names.length]); n.append(a); }); box.append(n); }
+  mine && !duty.done ? $("navPlay").setAttribute("data-n", "!") : $("navPlay").removeAttribute("data-n");
+}
+const TABS = ["play", "board", "bounty", "wall", "badge", "shame", "power"];
+function goTab(t, dir) {
+  document.body.dataset.tab = t;
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.t === t));
+  window.scrollTo(0, 0);
+  if (t === "wall") refresh();
+  const on = document.querySelector("#nav .on"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
+  updateBadges();
+  const w = document.querySelector(".wrap"); w.classList.remove("sl", "sr"); void w.offsetWidth;
+  if (dir) { w.classList.add(dir > 0 ? "sl" : "sr"); setTimeout(() => w.classList.remove("sl", "sr"), 300); }
+}
+$("nav").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  goTab(b.dataset.t, TABS.indexOf(b.dataset.t) - TABS.indexOf(document.body.dataset.tab));
+};
+let sx = 0, sy = 0, swipeOk = false;
+document.addEventListener("touchstart", e => {
+  const t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+  swipeOk = e.touches.length === 1 && !e.target.closest("input,select,textarea,#zoom,.nav");
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (!swipeOk) return;
+  const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+  const i = TABS.indexOf(document.body.dataset.tab) + (dx < 0 ? 1 : -1);
+  if (i >= 0 && i < TABS.length) goTab(TABS[i], dx < 0 ? 1 : -1);
+}, { passive: true });
+async function weekInit() {
+  if (demo || !players.length) return;
+  const g = async q => (await fetch(`${B}/${q}.json`)).json(), put = (q, v, m = "PUT") => fetch(`${B}/${q}.json`, { method: m, body: JSON.stringify(v) });
+  const W = weekNow();
+  await new Promise(r => setTimeout(r, Math.random() * 2000));
+  duty = await g("duty/" + W);
+  if (!duty) {
+    const names = players.map(p => p.name).sort((a, b) => key(a) < key(b) ? -1 : 1);
+    duty = { name: names[W % names.length], done: false }; await put("duty/" + W, duty);
+  }
+  const prev = await g("duty/" + (W - 1));
+  lastWeek = await g("weekly/" + (W - 1)); renderShame(); renderBonus();
+  if (prev && !prev.done && !prev.penalized) { await put("duty/" + (W - 1), { penalized: true }, "PATCH"); const pp = players.find(x => key(x.name) === key(prev.name)), loss = pp && ((pp.powers && pp.powers.shield) || (pp.bonus && pp.bonus.id === "shield" && pp.bonus.w === W - 1)) ? 0 : Math.min(DUTY_PENALTY, Math.max(0, pp ? pp.points : 0));
+    if (loss > 0) await add(prev.name, -loss);
+  }
+  let pz = await g("prizes/" + (W - 1));
+  if (!pz) {
+    const top = Object.values((await g("weekly/" + (W - 1))) || {}).sort((a, b) => b.pts - a.pts)[0];
+    if (top && top.pts > 0) { pz = { name: top.name, pts: top.pts, claimed: "" }; await put("prizes/" + (W - 1), pz); }
+  }
+  prize = pz ? { ...pz, w: W - 1 } : null; renderWeek(); refresh();
+  const ping = t => fetch("/.netlify/functions/notify", { method: "POST", body: JSON.stringify({ room: ROOM, type: t, w: W }) }).catch(() => {});
+  ping("week"); if (duty && !duty.done) ping("rota");
+}
+function renderWeek() {
+  const box = $("week"); box.textContent = "";
+  const tile = (i, t, c) => { const d = el("div", "tile " + (c || "")); d.append(el("i", "", i), el("span", "", t)); box.append(d); };
+  renderRota();
+  if (EV) tile(EV.l.split(" ")[0], EV.l.split(" ").slice(1).join(" "), "ev");
+  if (dusty()) tile("✨", "Dusty kitchen: kitchen jobs +50%", "ev");
+  seasonal().forEach(x => tile(x.i, x.l, "ev"));
+  const my = mystery();
+  if (my) tile("🎁", (players.find(x => me && key(x.name) === key(me)) || {}).mys === dayStr() ? "Mystery box opened today ✓" : `Mystery chore: do ${TASKS[my].label} to open a mystery box (+50 to +300).`, "ev");
+  if (prize) {
+    tile("👑", `${prize.name} won last week (${prize.pts} pts)` + (prize.claimed ? `, took ${PRIZES[prize.claimed]}` : ""));
+    if (me && key(prize.name) === key(me) && !prize.claimed) {
+      tile("🎁", "You won! Pick your prize:");
+      Object.entries(PRIZES).forEach(([id, lb]) => {
+        const b = el("button", "sec", lb);
+        b.onclick = async () => {
+          box.querySelectorAll("button").forEach(x => x.disabled = true);
+          const cur = await (await fetch(`${B}/prizes/${prize.w}.json`)).json();
+          if (cur && !cur.claimed) {
+            await fetch(`${B}/prizes/${prize.w}.json`, { method: "PATCH", body: JSON.stringify({ claimed: id }) });
+            await (id === "pts" ? add(me, 200) : add(me, 0, 0, 0, CUR.id, { power: "x2" }));
+          }
+          weekInit();
+        };
+        box.append(b);
+      });
+    }
+  }
+  if (!box.children.length) tile("🔥", "No boosts today. Keep your streak going!");
+}
+function pending() {
+  if (!me) return 0;
+  const W = weekNow(), k = key(me), mine = players.find(p => key(p.name) === k);
+  const offer = !(mine && mine.bonus && mine.bonus.w === W) && lastWeek && (lastWeek[k] || {}).pts > 0;
+  return (offer ? 1 : 0) + (prize && key(prize.name) === k && !prize.claimed ? 1 : 0);
+}
+function renderPodium(list) {
+  const box = $("podium"); box.textContent = "";
+  [1, 0, 2].forEach(i => {
+    const p = list[i]; if (!p || p.points <= 0) return;
+    const c = el("div", "pod p" + (i + 1)), a = el("u", "pa"); paint(a, p.name);
+    c.append(el("span", "", ["🥇", "🥈", "🥉"][i]), a, el("b", "", p.name), el("small", "", p.points.toLocaleString() + " pts")); box.append(c);
+  });
+}
+function showPlay() {
+  notifUI();
+  $("joinCard").hidden = true; $("playCard").hidden = false; $("meName").textContent = me; paint($("myPic"), me); render(); maybeAnnounce();
+}
+function confetti(x, y, amt = POINTS) {
+  const bits = ["🎉","✨","🗑️","⭐","♻️","💥"];
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span"); s.className = "bit"; s.textContent = bits[i % bits.length];
+    s.style.left = x + "px"; s.style.top = y + "px";
+    s.style.setProperty("--x", (Math.random() * 300 - 150) + "px");
+    s.style.setProperty("--y", (Math.random() * -240 - 20) + "px");
+    document.body.appendChild(s); setTimeout(() => s.remove(), 1200);
+  }
+  const f = document.createElement("div"); f.className = "float"; f.textContent = "+" + amt;
+  f.style.left = (x - 30) + "px"; f.style.top = (y - 40) + "px";
+  document.body.appendChild(f); setTimeout(() => f.remove(), 1200);
+}
+function showMysteryChest(pts) {
+  const chest = document.createElement("div"); chest.className = "chest";
+  chest.innerHTML = '<span class="lid">🧰</span><span class="base">📦</span><span class="reward">+' + pts + ' pts!</span>';
+  document.body.appendChild(chest);
+  const particles = ["✨","💰","⭐","💎","🪙","🌟"];
+  for (let i = 0; i < 18; i++) {
+    setTimeout(() => {
+      const p = document.createElement("span"); p.className = "chest-particle"; p.textContent = particles[i % particles.length];
+      p.style.left = "50%"; p.style.top = "50%";
+      p.style.setProperty("--x", (Math.random() * 400 - 200) + "px");
+      p.style.setProperty("--y", (Math.random() * 400 - 200) + "px");
+      document.body.appendChild(p); setTimeout(() => p.remove(), 1100);
+    }, i * 30);
+  }
+  setTimeout(() => chest.remove(), 2000);
+}
+
+$("joinBtn").onclick = async () => {
+  const n = $("name").value.trim().replace(/\s+/g, " ");
+  $("err").textContent = "";
+  if (n.length < 2) { $("err").textContent = "Use at least 2 characters."; return; }
+  try { if (!demo && await (await fetch(`${B}/banned/${key(n)}.json`)).json()) { $("err").textContent = "You were removed from this room."; return; } } catch (e) {}
+  try { await add(n, 0); } catch (e) { $("err").textContent = "Couldn't reach the scoreboard. Check your connection and try again."; return; }
+  me = n; try { localStorage.setItem("bins_me" + SFX, n); } catch (e) {}
+  showPlay(); refresh();
+};
+$("name").addEventListener("keydown", e => { if (e.key === "Enter") $("joinBtn").click(); });
+$("leave").onclick = () => { try { localStorage.removeItem("bins_me" + SFX); } catch (e) {} me = null; $("playCard").hidden = true; $("joinCard").hidden = false; render(); };
+$("tasks").onclick = e => {
+  const b = e.target.closest(".task"); if (!b) return;
+  task = b.dataset.t; document.querySelectorAll(".task").forEach(x => x.classList.toggle("on", x === b)); renderChips();
+};
+$("bin").onclick = () => { claimB = null; $("photo").click(); };
+$("photo").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  const b = $("bin"), old = b.innerHTML, cb = claimB; claimB = null;
+  b.disabled = true; b.textContent = "Uploading photo…"; $("err2").textContent = "";
+  let res = null;
+  try {
+    if (cb) {
+      const cur = await (await fetch(`${B}/bounties/${cb.id}.json`)).json();
+      if (!cur || cur.claimedBy) throw new Error("taken");
+      res = await addProof(me, await shrink(f), "bounty", [], { base: Math.min(500, Math.max(50, cb.pts | 0)), label: cb.title });
+      await fetch(`${B}/bounties/${cb.id}.json`, { method: "PATCH", body: JSON.stringify({ claimedBy: me, claimedAt: Date.now() }) });
+    } else res = await addProof(me, await shrink(f), task, partners());
+  } catch (err) { $("err2").textContent = err.message === "taken" ? "Someone already claimed that bounty!" : "Upload failed. Check your connection and try again."; if (cb) alert($("err2").textContent); }
+  b.disabled = false; b.innerHTML = old;
+  if (res) {
+    b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+    const r = b.getBoundingClientRect(); confetti(r.width ? r.left + r.width / 2 : innerWidth / 2, r.width ? r.top + r.height / 2 : innerHeight / 2, res.mine);
+    if (res.box) { showMysteryChest(res.box); toast("🎁 Mystery box: +" + res.box + " bonus points!"); }
+    withs.clear();
+    if (!demo) fetch("/.netlify/functions/notify", { method: "POST", body: JSON.stringify({ room: ROOM, proofId: res.id }) }).catch(() => {});
+  }
+  renderChips(); refresh(); renderWeek();
+};
+function setAdmin(v) {
+  admin = v; $("roomDel").hidden = !v || ROOM === LEGACY; try { v ? sessionStorage.setItem("bins_admin", "1") : sessionStorage.removeItem("bins_admin"); } catch (e) {}
+  $("adminBtn").textContent = v ? "Leave admin mode" : "Admin"; render(); renderFeed();
+}
+$("adminBtn").onclick = () => {
+  if (admin) return setAdmin(false);
+  const p = prompt("Admin password");
+  if (p === null) return;
+  const pin = ROOM === LEGACY ? ADMIN_PASSWORD : (roomInfo.pin || "");
+  if (p === pin && pin && pin !== "CHANGE-ME") setAdmin(true); else alert("Wrong password.");
+};
+try { if (sessionStorage.getItem("bins_admin") === "1") setAdmin(true); } catch (e) {}
+
+const VAPID_PUBLIC = "BJKcN3B3vUdQqxnBcD1lIduH39sul11PtJ1pO4GhDu4xu23qkfRABdRZZAbVcKhfbW4sBH3jF-jSI1p5HcQGlZ4";
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+let swReg = null;
+async function sha(t) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+function u8(b) {
+  const r = atob((b + "=".repeat((4 - b.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(r, c => c.charCodeAt(0));
+}
+async function saveSub(sub) {
+  if (demo || !me) return;
+  await fetch(`${B}/push/${await sha(sub.endpoint)}.json`, { method: "PUT", body: JSON.stringify({ endpoint: sub.endpoint, name: me, ts: Date.now() }) });
+}
+let notifBusy = false;
+async function notifUI() {
+  const btn = $("notifBtn"), hint = $("notifHint"); hint.textContent = "";
+  if (demo) { btn.hidden = true; return; }
+  if (!canPush) {
+    btn.hidden = true;
+    hint.textContent = isIOS && !standalone ? "iPhone: tap Share, then Add to Home Screen, then open Bin Bandits from your home screen to turn on notifications." : "This browser doesn’t support notifications.";
+    return;
+  }
+  if (Notification.permission === "denied") { btn.hidden = true; hint.textContent = "Notifications are blocked. Turn them on for this site in your browser or phone settings."; return; }
+  btn.hidden = false; if (notifBusy) return;
+  const sub = swReg ? await swReg.pushManager.getSubscription() : null, off = localStorage.getItem("bins_notif") === "off";
+  if (sub && off) { await setNotif(false); return notifUI(); }
+  const on = !!sub && !off;
+  btn.dataset.state = on ? "on" : "off";
+  btn.textContent = on ? "🔕 Turn notifications off" : "🔔 Turn notifications on";
+  if (on) saveSub(sub).catch(() => {});
+}
+async function setNotif(on) {
+  notifBusy = true;
+  try {
+    const sub = await swReg.pushManager.getSubscription();
+    if (!on) {
+      if (sub) { const id = await sha(sub.endpoint); await sub.unsubscribe(); await fetch(`${B}/push/${id}.json`, { method: "DELETE" }); }
+      localStorage.setItem("bins_notif", "off");
+    } else if ((await Notification.requestPermission()) === "granted") {
+      await saveSub(await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID_PUBLIC) }));
+      localStorage.setItem("bins_notif", "on");
+    }
+  } finally { notifBusy = false; }
+}
+$("notifBtn").onclick = async () => {
+  if (!swReg || notifBusy) return;
+  const btn = $("notifBtn"); btn.disabled = true;
+  try { await setNotif(btn.dataset.state !== "on"); } catch (e) { $("notifHint").textContent = "Couldn’t change notifications. Try again."; }
+  btn.disabled = false; notifUI();
+};
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => { swReg = r; notifUI(); }).catch(() => notifUI());
+async function cleanup() {
+  if (demo) return;
+  const cut = Date.now() - 7 * 864e5, del = p => fetch(`${B}/${p}.json`, { method: "DELETE" });
+  try {
+    const ks = Object.keys((await (await fetch(`${B}/proofs.json?shallow=true`)).json()) || {});
+    for (const id of ks) if (+id.split("_")[0] < cut) { await del("proofs/" + id); await del("comments/" + id); }
+    const bs = (await (await fetch(`${B}/bounties.json`)).json()) || {};
+    for (const [id, b] of Object.entries(bs)) if (b.claimedBy && (b.claimedAt || +id.split("_")[0]) < cut) await del("bounties/" + id);
+  } catch (e) {}
+}
+async function loadComments() {
+  try {
+    const c = (await (await fetch(`${B}/comments.json`)).json()) || {}, sig = JSON.stringify(c).length;
+    comments = c; if (sig !== cSig) { cSig = sig; renderFeed(); } else updateBadges();
+  } catch (e) {}
+}
+const getSeen = k => +(localStorage.getItem("bins_seen_" + k + SFX) || 0);
+function updateBadges() {
+  if (!me || demo) return;
+  const tab = document.body.dataset.tab, sw = getSeen("w"), k = key(me);
+  if (!sw) localStorage.setItem("bins_seen_w" + SFX, Date.now());
+  if (!localStorage.getItem("bins_seen_b" + SFX)) localStorage.setItem("bins_seen_b" + SFX, JSON.stringify(bounties.map(x => x[0])));
+  let n = 0;
+  proofs.forEach(([id, p]) => {
+    if (key(p.user) !== k && +id.split("_")[0] > sw) n++;
+    if (key(p.user) === k) Object.values(p.react || {}).forEach(m => Object.entries(m).forEach(([u, t]) => { if (u !== k && +t > sw) n++; }));
+    Object.values(comments[id] || {}).forEach(c => { if (key(c.u) !== k && c.ts > sw) n++; });
+  });
+  const seenB = JSON.parse(localStorage.getItem("bins_seen_b" + SFX) || "[]");
+  const nb = bounties.filter(([id, b]) => !b.claimedBy && key(b.by) !== k && !seenB.includes(id)).length;
+  const put = (el, v) => v ? el.setAttribute("data-n", v) : el.removeAttribute("data-n");
+  put($("navW"), tab === "wall" ? 0 : n); put($("navB"), tab === "bounty" ? 0 : nb);
+  if (tab === "wall") localStorage.setItem("bins_seen_w" + SFX, Date.now());
+  if (tab === "bounty") localStorage.setItem("bins_seen_b" + SFX, JSON.stringify(bounties.map(x => x[0])));
+}
+async function maybeAnnounce() {
+  if (!me || !hallData.length || !$("win").hidden) return;
+  const w = hallData[hallData.length - 1], lk = "bins_won_" + key(me) + "_" + w.id + SFX, url = `${B}/seen/${key(me)}/${w.id}.json`;
+  try {
+    if (localStorage.getItem(lk)) return;
+    if (!demo && (await (await fetch(url)).json())) { localStorage.setItem(lk, "1"); return; }
+  } catch (e) { return; }
+  $("wName").textContent = w.name; $("wPts").textContent = w.pts.toLocaleString() + " points"; $("wTerm").textContent = w.term + (w.pot ? ". Collect £5 from each housemate: £" + w.pot + " in the pot!" : ""); paint($("wAv"), w.name);
+  $("wconf").textContent = "";
+  for (let i = 0; i < 36; i++) { const c = document.createElement("i"); c.textContent = ["🎉","✨","🗑️","⭐","🏆","💥"][i % 6]; c.style.left = Math.random() * 100 + "%"; c.style.animationDelay = Math.random() * 3 + "s"; $("wconf").append(c); }
+  $("win").hidden = false;
+  $("wOk").onclick = () => { $("win").hidden = true; try { localStorage.setItem(lk, "1"); } catch (e) {} if (!demo) fetch(url, { method: "PUT", body: "true" }).catch(() => {}); };
+}
+let lastWeek = null;
+function renderPot() {
+  const n = players.length, pot = Math.max(0, n - 1) * 5;
+  $("potN").textContent = "£" + pot;
+  $("potT").textContent = n < 2 ? "Needs at least 2 players." : `The ${CUR.name} winner collects £5 from each of the other ${n - 1} players.`;
+}
+const ROASTS = ["The bins miss you.", "Hands too clean for a wheelie bin.", "Professional bin dodger. Respect.", "Allergic to lids?", "Is the bin even yours? Who knows."];
+function renderShame() {
+  const box = $("shame"), W = weekNow(); box.textContent = "";
+  if (!lastWeek) { box.append(el("div", "empty", "No bin dodgers yet. Come back after the first full week.")); return; }
+  const list = players.map(p => ({ p, b: (lastWeek[key(p.name)] || {}).bins || 0, pts: (lastWeek[key(p.name)] || {}).pts || 0 })).sort((a, b) => a.b - b.b || a.pts - b.pts).slice(0, 3);
+  if (!list.length) return;
+  const top = list[0], hero = el("div", "dodge"), a = el("u", "pa"); paint(a, top.p.name);
+  hero.append(el("i", "", "🐌"), el("small", "", "Dodger of the week"), a, el("b", "", top.p.name), el("p", "how", ROASTS[(W + key(top.p.name).length) % ROASTS.length]), el("span", "pill sm", top.b + (top.b === 1 ? " bin" : " bins"))); box.append(hero);
+  list.slice(1).forEach((x, i) => {
+    const t = el("div", "tile"), av = el("u", "pa"); paint(av, x.p.name);
+    t.append(el("i", "", ["💩", "🥀"][i]), av, el("b", "", x.p.name), el("span", "pill sm", x.b + (x.b === 1 ? " bin" : " bins"))); t.lastChild.style.marginLeft = "auto"; box.append(t);
+  });
+  const inList = me && list.some(x => key(x.p.name) === key(me)), seen = localStorage.getItem("bins_seen_d" + SFX) === String(W);
+  if (document.body.dataset.tab === "shame" && inList) localStorage.setItem("bins_seen_d" + SFX, W);
+  inList && !seen && document.body.dataset.tab !== "shame" ? $("navD").setAttribute("data-n", "!") : $("navD").removeAttribute("data-n");
+}
+function renderBonus() {
+  const box = $("bonus"), put = n => n ? $("navP").setAttribute("data-n", n) : $("navP").removeAttribute("data-n"); box.textContent = "";
+  if (!me) { box.append(el("p", "how", "Join to pick a weekly bonus.")); put(0); return; }
+  const W = weekNow(), k = key(me), mine = players.find(p => key(p.name) === k), left = (8 - _d.getDay()) % 7 || 7;
+  if (mine && mine.bonus && mine.bonus.w === W) {
+    const b = BONUSES.find(x => x.id === mine.bonus.id) || { i: "🎁", n: "Bonus", d: "" }, c = el("div", "active");
+    c.append(el("i", "", b.i), el("b", "", b.n), el("span", "", b.d), el("small", "", "⏳ ends in " + left + (left === 1 ? " day" : " days"))); box.append(c); put(pending()); return;
+  }
+  if (!(lastWeek && (lastWeek[k] || {}).pts > 0)) { box.append(el("div", "tile", "")); box.lastChild.append(el("i", "", "🔒"), el("span", "", "Do a chore this week to unlock a pick next week")); put(pending()); return; }
+  box.append(el("p", "how", "🎁 Pick 1 bonus for this week:"));
+  let h = 0; for (const c of k + W) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const pool = BONUSES.slice(), offer = [];
+  while (offer.length < 5) { h = (h * 1103515245 + 12345) >>> 0; offer.push(pool.splice(h % pool.length, 1)[0]); }
+  offer.forEach(b => {
+    const row = el("div", "bd on"), w = el("div", "who"), bt = el("button", "mini", "Pick");
+    w.append(el("b", "", b.n), el("small", "", b.d));
+    bt.onclick = async () => { box.querySelectorAll("button").forEach(x => x.disabled = true); await add(me, b.id === "cash" ? 150 : 0, 0, 0, CUR.id, { bonus: { id: b.id, w: W }, ...(b.id === "x2" ? { power: "x2" } : {}) }); refresh(); };
+    row.append(el("i", "", b.i), w, bt); box.append(row);
+  });
+  put(pending());
+}
+function renderPowers(mine) {
+  const box = $("powers"), pts = mine ? Math.max(0, (mine.points || 0) - (mine.spent || 0)) : 0, own = (mine && mine.powers) || {}; box.textContent = "";
+  $("powerHow").textContent = `🪙 You have ${pts.toLocaleString()} coins. You earn 1 coin for every point, and spending coins never lowers your score or rank. Powers last this term.`;
+  POWERS.forEach(([id, em, name, desc, cost]) => {
+    const row = document.createElement("div"), ic = document.createElement("i"), w = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small");
+    row.className = "bd " + (own[id] ? "on" : pts >= cost ? "on" : "off"); if (!own[id] && pts >= cost) row.style.borderColor = "transparent";
+    ic.textContent = em; w.className = "who"; b.textContent = name; sm.textContent = desc; w.append(b, sm); row.append(ic, w);
+    if (own[id]) { const st = document.createElement("div"); st.className = "pr"; st.textContent = "✓"; row.append(st); }
+    else {
+      const bt = document.createElement("button"); bt.className = "mini"; bt.textContent = (pts >= cost ? "Unlock 🪙" : "🔒 🪙") + cost; bt.disabled = !me || pts < cost;
+      bt.onclick = async () => {
+        if (!confirm(`Spend ${cost} coins to unlock ${name}? Your score and rank won’t change.`)) return; bt.disabled = true;
+        await add(me, 0, 0, 0, CUR.id, { ["powers/" + id]: true, spent: { ".sv": { increment: cost } } }); refresh();
+      };
+      row.append(bt);
+    }
+    box.append(row);
+  });
+}
+let wkAll = null;
+async function showProfile(name) {
+  const k = key(name), p = players.find(x => key(x.name) === k); if (!p) return;
+  const box = $("profBox"), W = weekNow(), jobs = (p.bins || 0) + (p.cleans || 0); box.textContent = ""; $("prof").hidden = false;
+  let ci = 0; TITLES.forEach((t, x) => { if (jobs >= t[0]) ci = x; });
+  const rank = players.slice().sort((a, b) => b.points - a.points).findIndex(x => key(x.name) === k) + 1;
+  const av = el("div", "pa big"), head = el("div"); paint(av, name); delete av.dataset.who; head.style.textAlign = "center";
+  head.append(av, el("h2", "", p.name), el("p", "how", TITLES[ci][1] + " · #" + rank + " this term"));
+  const grid = el("div", "pgrid"), tile = (i, v, l) => { const t = el("div", "pt"), b = el("b", "", v); t.append(el("i", "", i), b, el("small", "", l)); grid.append(t); return b; };
+  tile("⭐", (p.points || 0).toLocaleString(), "points"); tile("🗑️", p.bins || 0, "bins"); tile("🍽️", p.cleans || 0, "kitchens");
+  tile("🔥", p.wk >= W - 1 ? p.streak || 0 : 0, "streak"); const best = tile("📈", "…", "best week bins"); tile("🦸", Object.keys(p.powers || {}).length + "/" + POWERS.length, "powers");
+  const bd = el("div", "pbd"); Object.entries(BADGES).forEach(([id, [em, txt]]) => { const s = el("span", (p.badges || {})[id] ? "" : "off", em); s.title = txt; bd.append(s); });
+  const close = el("button", "mini", "Close"); close.style.cssText = "width:100%;margin-top:14px"; close.onclick = () => { $("prof").hidden = true; };
+  box.append(head, grid, bd, close);
+  try { wkAll = wkAll || (await (await fetch(`${B}/weekly.json`)).json()) || {}; best.textContent = Math.max(0, ...Object.values(wkAll).map(w => (w[k] || {}).bins || 0)); } catch (e) { best.textContent = "–"; }
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-who]"); if (t) showProfile(t.dataset.who); });
+$("prof").onclick = e => { if (e.target.id === "prof") $("prof").hidden = true; };
+$("bNew").onclick = () => $("bForm").classList.toggle("fold");
+let profiles = {};
+const REACTS = [["clap", "👏"], ["fire", "🔥"], ["love", "😍"], ["lol", "😂"], ["yuck", "🤢"], ["poo", "💩"]];
+const SW = ["#2fe39a","#4da3ff","#ff9d2e","#b66bff","#ff4fa3","#18d4d4","#a6e22e","#ffc928","#ff5d5d","#6c7bff","#ffffff","#222831"];
+const EMOJIS = ["🦝","🐻","🦊","🐸","🐙","🦄","🐧","🦖","🐵","🐱","🐶","🐼","🦁","🐯","🦉","🐲","🤖","👾","🧙","🥷","🦸","🧛","🤠","😎"];
+function paint(el, name) {
+  const p = profiles[key(name)] || {}; el.style.backgroundColor = p.bg || color(key(name)); el.textContent = ""; if (el.id !== "myPic" && el.id !== "wAv") el.dataset.who = name;
+  if (String(p.img || "").startsWith("data:image/jpeg;base64,")) el.style.backgroundImage = "url(" + p.img + ")";
+  else { el.style.backgroundImage = ""; el.textContent = p.a || name[0].toUpperCase(); }
+}
+const repaint = () => { render(); renderRota(); if (me) paint($("myPic"), me); };
+async function loadProfiles() { try { profiles = (await (await fetch(`${B}/profiles.json`)).json()) || {}; repaint(); } catch (e) {} }
+async function saveProfile(patch) {
+  const k = key(me), v = { ...(profiles[k] || {}), ...patch }; profiles[k] = v;
+  if (demo) { try { localStorage.setItem("bins_profiles", JSON.stringify(profiles)); } catch (e) {} }
+  else await fetch(`${B}/profiles/${k}.json`, { method: "PUT", body: JSON.stringify(v) });
+  repaint();
+}
+async function renameMe(nn) {
+  nn = nn.trim().replace(/\s+/g, " "); const k1 = key(nn), k0 = key(me);
+  if (nn.length < 2) return "Use at least 2 characters.";
+  if (nn === me) return "";
+  if (demo) return "Renaming needs the shared database.";
+  if (k1 !== k0 && players.some(p => key(p.name) === k1)) return "That name is taken.";
+  const base = `${B}/${tpath(CUR.id)}`, rec = (await (await fetch(`${base}/${k0}.json`)).json()) || {};
+  await fetch(`${base}/${k1}.json`, { method: "PUT", body: JSON.stringify({ ...rec, name: nn }) });
+  if (k1 !== k0) {
+    await fetch(`${base}/${k0}.json`, { method: "DELETE" });
+    if (profiles[k0]) { profiles[k1] = profiles[k0]; await fetch(`${B}/profiles/${k1}.json`, { method: "PUT", body: JSON.stringify(profiles[k0]) }); }
+  }
+  me = nn; try { localStorage.setItem("bins_me" + SFX, nn); } catch (e) {}
+  $("meName").textContent = nn; refresh(); return "";
+}
+function square(file) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const m = Math.min(im.width, im.height), c = document.createElement("canvas"); c.width = c.height = 96;
+      c.getContext("2d").drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 96, 96);
+      URL.revokeObjectURL(im.src); res(c.toDataURL("image/jpeg", 0.75));
+    };
+    im.onerror = rej; im.src = URL.createObjectURL(file);
+  });
+}
+EMOJIS.forEach(em => { const b = document.createElement("button"); b.textContent = em; b.onclick = async () => { await saveProfile({ a: em, img: null }); $("picker").hidden = true; }; $("egrid").append(b); });
+SW.forEach(c => ["barCols", "bgCols"].forEach(id => {
+  const b = document.createElement("button"); b.className = "sw"; b.style.background = c; b.setAttribute("aria-label", "Colour " + c);
+  b.onclick = () => saveProfile(id === "barCols" ? { c } : { bg: c }); $(id).append(b);
+}));
+$("nameBtn").onclick = async () => { $("nameErr").textContent = ""; try { $("nameErr").textContent = await renameMe($("nameIn").value); } catch (e) { $("nameErr").textContent = "Couldn’t rename. Try again."; } };
+$("myPic").onclick = () => { $("nameIn").value = me; $("picker").hidden = false; };
+$("pkClose").onclick = () => { $("picker").hidden = true; };
+$("upBtn").onclick = () => $("upFile").click();
+$("noPic").onclick = async () => { await saveProfile({ a: null, img: null }); $("picker").hidden = true; };
+$("upFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { await saveProfile({ img: await square(f) }); $("picker").hidden = true; } catch (err) { alert("Couldn’t use that photo. Try another one."); }
+};
+function setTheme(t, save) {
+  document.documentElement.dataset.theme = t; $("themeBtn").textContent = t === "light" ? "🌙" : "☀️";
+  document.querySelector("meta[name=theme-color]").content = t === "light" ? "#fff3de" : "#1a1233";
+  if (save) try { localStorage.setItem("bins_theme", t); } catch (e) {}
+}
+$("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light", true);
+setTheme(document.documentElement.dataset.theme || "dark");
+(async () => {
+  if (demo) { $("roomName").textContent = "Demo"; $("rcode").textContent = "none"; return; }
+  try {
+    const inf = ROOM === LEGACY ? { name: "Our flat" } : await (await fetch(`${DB_URL}/rooms/${ROOM}/info.json`)).json();
+    if (!inf) { roomGone = true; alert("This room was deleted by its admin."); exitRoom(true); return; }
+    roomInfo = inf;
+  } catch (e) {}
+  $("roomName").textContent = roomInfo.name || ROOM; $("rcode").textContent = ROOM;
+})();
+try { caches.open("bb").then(c => c.put("room", new Response(ROOM))); } catch (e) {}
+$("roomBtn").onclick = () => { $("rmenu").hidden = !$("rmenu").hidden; };
+document.addEventListener("click", e => { if (!e.target.closest("#rmenu,#roomBtn")) $("rmenu").hidden = true; });
+$("roomShare").onclick = async () => {
+  const text = `Join my Bin Bandits room! Code: ${ROOM}\n${location.origin}`;
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); alert("Copied! Send it to your friends."); } } catch (e) {}
+};
+function exitRoom(forget) {
+  try {
+    if (forget) { localStorage.setItem("bins_rooms", JSON.stringify(JSON.parse(localStorage.getItem("bins_rooms") || "[]").filter(r => r.code !== ROOM))); localStorage.removeItem("bins_me" + SFX); }
+    localStorage.removeItem("bins_room"); localStorage.setItem("bins_gate", "1");
+  } catch (e) {}
+  location.reload();
+}
+async function wipePlayer(name, ban) {
+  const k = key(name), del = q => fetch(`${B}/${q}.json`, { method: "DELETE" });
+  if (ban) await fetch(`${B}/banned/${k}.json`, { method: "PUT", body: "true" });
+  await del(tpath(CUR.id) + "/" + k); await del("profiles/" + k);
+  const subs = (await (await fetch(`${B}/push.json`)).json()) || {};
+  for (const [id, x] of Object.entries(subs)) if (x && key(x.name || "") === k) await del("push/" + id);
+}
+async function removePlayer(name) {
+  if (!admin || !confirm(`Remove ${name} from this room? Their scores this term are deleted and they can’t rejoin.`)) return;
+  try { await wipePlayer(name, true); } catch (e) { alert("Couldn’t remove them. Try again."); }
+  refresh();
+}
+async function leaveRoom() {
+  if (!confirm("Leave this room for good? Your scores this term are deleted. You can rejoin later with the room code.")) return;
+  try { if (me && !demo) await wipePlayer(me, false); } catch (e) { alert("Couldn’t leave right now. Try again."); return; }
+  exitRoom(true);
+}
+async function deleteRoom() {
+  if (!admin || ROOM === LEGACY) return;
+  if (prompt(`This permanently deletes EVERYTHING in "${roomInfo.name || ROOM}" for everyone. Type DELETE to confirm.`) !== "DELETE") return;
+  try { if (!(await fetch(`${DB_URL}/rooms/${ROOM}.json`, { method: "DELETE" })).ok) throw 0; } catch (e) { alert("Couldn’t delete the room. Try again."); return; }
+  roomGone = true; exitRoom(true);
+}
+$("roomLeave").onclick = leaveRoom; $("roomDel").onclick = deleteRoom;
+$("roomSwitch").onclick = async () => {
+  if (!confirm("Leave this room on this device? You can come back any time with the room code.")) return;
+  try { const sub = swReg && await swReg.pushManager.getSubscription(); if (sub) await fetch(`${B}/push/${await sha(sub.endpoint)}.json`, { method: "DELETE" }); } catch (e) {}
+  try { localStorage.removeItem("bins_room"); localStorage.setItem("bins_gate", "1"); } catch (e) {}
+  location.reload();
+};
+$("demo").hidden = !demo;
+try { me = localStorage.getItem("bins_me" + SFX); } catch (e) {}
+if (me) showPlay();
+if (demo) try { profiles = JSON.parse(localStorage.getItem("bins_profiles") || "{}"); } catch (e) {}
+renderTasks(); showTerm(); loadHall(); cleanup();
+refresh().then(() => { if (me && !players.some(p => key(p.name) === key(me))) (demo ? Promise.resolve(null) : fetch(`${B}/banned/${key(me)}.json`).then(r => r.json())).then(bn => {
+    if (bn) { alert("You were removed from this room."); try { localStorage.removeItem("bins_me" + SFX); } catch (e) {} location.reload(); }
+    else return add(me).then(refresh);
+  }).catch(() => {});
+  weekInit(); });
+setInterval(() => { if (!document.hidden) refresh("poll"); }, 5000);
+</script>
+</body>
+</html>
