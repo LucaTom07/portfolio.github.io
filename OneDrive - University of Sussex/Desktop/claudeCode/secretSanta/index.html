@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secret Santa</title>
+<style>
+:root{--bg:#fbf6ee;--card:#fff;--ink:#2b2220;--mute:#7a6a64;--red:#c62f3a;--green:#1f6b4a;--line:#eadfd2;--glow:#fde9e6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17110f;--card:#241b18;--ink:#f6ece6;--mute:#b3a199;--red:#ef5a64;--green:#4fc08d;--line:#3a2d28;--glow:#3a1f1f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17110f;--card:#241b18;--ink:#f6ece6;--mute:#b3a199;--red:#ef5a64;--green:#4fc08d;--line:#3a2d28;--glow:#3a1f1f;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:28px 18px 48px}
+.hero{text-align:center;margin-bottom:22px}
+.hero .emoji{font-size:56px;line-height:1}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:32px;margin:8px 0 4px;color:var(--red)}
+.sub{color:var(--mute);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+h2{font-size:18px;margin:0 0 10px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;font:inherit;padding:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus{outline:2px solid var(--red);border-color:transparent}
+button{width:100%;font:inherit;font-weight:700;padding:14px;border:0;border-radius:12px;background:var(--red);color:#fff;margin-top:12px;cursor:pointer}
+button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:600}
+button:disabled{opacity:.5}
+.count{display:flex;gap:8px;justify-content:center;margin:6px 0 2px}
+.count div{background:var(--glow);border-radius:12px;padding:10px 14px;text-align:center;min-width:64px}
+.count b{display:block;font-size:24px;color:var(--red)}
+.count span{font-size:12px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chips li{background:var(--glow);padding:6px 12px;border-radius:99px;font-size:15px}
+.chips li.me{background:var(--green);color:#fff}
+.reveal{text-align:center}
+.name{font-family:Georgia,serif;font-size:38px;color:var(--green);margin:8px 0;word-break:break-word}
+.note{color:var(--mute);font-size:14px;text-align:center}
+.ok{color:var(--green);font-weight:600}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div class="emoji">🎅</div>
+    <h1>Secret Santa</h1>
+    <p class="sub" id="sub">Join in, then find out who you’re buying for on 3 December.</p>
+  </div>
+
+  <div class="card" id="countdownCard">
+    <h2 style="text-align:center">The names are drawn in…</h2>
+    <div class="count" id="count"></div>
+  </div>
+
+  <div class="card" id="joinCard">
+    <label for="nm">Your name</label>
+    <input id="nm" maxlength="30" autocomplete="given-name" placeholder="e.g. Sam">
+    <button id="save">Join Secret Santa</button>
+    <p class="note" id="msg"></p>
+  </div>
+
+  <div class="card hide" id="revealCard">
+    <div class="reveal">
+      <h2>🎁 Your Secret Santa match</h2>
+      <p class="sub">You’re buying a present for…</p>
+      <div id="hidden"><button id="show">Tap to reveal</button></div>
+      <div id="shown" class="hide"><div class="name" id="target"></div>
+        <p class="note">Keep it secret, keep it thoughtful. 🤫</p>
+        <button class="ghost" id="hideAgain">Hide again</button></div>
+    </div>
+  </div>
+
+  <div class="card hide" id="closedCard"><p class="note" style="margin:0">Sign-ups are closed — the names have been drawn.</p></div>
+
+  <div class="card">
+    <h2>Who’s playing <span id="n" style="color:var(--mute);font-weight:400"></span></h2>
+    <ul class="chips" id="list"></ul>
+    <p class="note" id="empty">Nobody yet — be the first!</p>
+  </div>
+
+  <button class="ghost hide" id="preview">Owner: preview the draw</button>
+</main>
+
+<script>
+const DRAW = new Date(2026, 11, 3, 0, 0, 0); // 3 December, local time
+const $ = id => document.getElementById(id);
+let me = null, players = [], previewing = false, db = null, loaded = false;
+
+const drawn = () => previewing || Date.now() >= DRAW.getTime();
+
+// Same shuffle for everyone (seeded), so every phone computes the same match.
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;let t=(h>>>0)+0x6D2B79F5;
+  t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function matchFor(id){
+  const ids = players.map(p=>p.id).sort();
+  if(ids.length<2 || !ids.includes(id)) return null;
+  const r = seeded("santa-2026"); const a = ids.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  const giver = a.indexOf(id); // each person buys for the next in the ring: never yourself
+  const target = a[(giver+1)%a.length];
+  return players.find(p=>p.id===target);
+}
+
+function tick(){
+  const ms = Math.max(0, DRAW.getTime()-Date.now());
+  const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);
+  const box=$("count"); box.textContent="";
+  [[d,"days"],[h,"hours"],[m,"mins"]].forEach(([v,l])=>{const e=document.createElement("div");
+    const b=document.createElement("b");b.textContent=v;const s=document.createElement("span");s.textContent=l;e.append(b,s);box.append(e)});
+}
+
+function render(){
+  const over = drawn();
+  const mine = players.find(p=>p.id===me);
+  $("countdownCard").classList.toggle("hide", over);
+  $("joinCard").classList.toggle("hide", over || !db);
+  $("revealCard").classList.toggle("hide", !(over && mine));
+  $("closedCard").classList.toggle("hide", !(over && !mine && loaded));
+  $("sub").textContent = over ? "The draw is done!" : "Join in, then find out who you’re buying for on 3 December.";
+  if(mine){ $("save").textContent="Update my name"; if(document.activeElement!==$("nm")) $("nm").value=mine.name;
+    $("msg").textContent="You’re in, "+mine.name+"! Come back on 3 December."; $("msg").className="note ok"; }
+  const ul=$("list"); ul.textContent="";
+  players.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{const li=document.createElement("li");
+    li.textContent=p.name; if(p.id===me) li.className="me"; ul.append(li)});
+  $("n").textContent = players.length? "("+players.length+")":"";
+  $("empty").classList.toggle("hide", players.length>0);
+  if(over && mine){
+    const t = matchFor(me);
+    $("target").textContent = t ? t.name : "—";
+    if(!t){ $("hidden").classList.add("hide"); $("shown").classList.remove("hide"); $("target").textContent="Not enough players yet"; }
+  }
+}
+
+$("save").onclick = async()=>{
+  const name=$("nm").value.trim();
+  if(!name){$("msg").textContent="Please type your name first.";$("msg").className="note";return}
+  if(!db||!me){return}
+  $("save").disabled=true;
+  try{ await db.collection("players").doc(me).set({name}); }
+  catch(e){ $("msg").textContent="Couldn’t save — please try again."; $("msg").className="note"; }
+  $("save").disabled=false;
+};
+$("show").onclick=()=>{$("hidden").classList.add("hide");$("shown").classList.remove("hide")};
+$("hideAgain").onclick=()=>{$("shown").classList.add("hide");$("hidden").classList.remove("hide")};
+$("preview").onclick=()=>{previewing=!previewing;$("preview").textContent=previewing?"Owner: back to normal":"Owner: preview the draw";render()};
+
+(async function init(){
+  tick(); setInterval(()=>{tick(); render()},30000); render();
+  try{
+    const user = await claude.use("user");
+    db = await claude.use("db");
+    if(!db||!user){ $("joinCard").classList.remove("hide"); $("msg").textContent="Open this page while signed in to Claude to join."; return }
+    me = await user.id();
+    if(await user.isOwner()) $("preview").classList.remove("hide");
+    $("joinCard").classList.remove("hide");
+    db.collection("players").onSnapshot(snap=>{
+      loaded=true;
+      players = snap.docs.map(d=>({id:d.id,name:String((d.data()||{}).name||"").slice(0,30)})).filter(p=>p.name);
+      render();
+    }, ()=>{ $("msg").textContent="Couldn’t load the list."; });
+  }catch(e){ $("msg").textContent="Couldn’t connect right now."; }
+})();
+</script>
+</body>
+</html>
